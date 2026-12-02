@@ -361,9 +361,9 @@ Gera, valida e explica arquivos [auth.md](https://auth-md.com) — o protocolo a
 ---
 
 ### 📦 OKF — Open Knowledge Format [![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/fabricioctelles-okf-open-knowledge-format/badge)](https://www.skillsdirectory.com/skills/fabricioctelles-okf-open-knowledge-format) · `library-and-api-reference`
-Cria, valida e enriquece bundles no [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) — spec aberta (v0.1, anunciada 12 Jun 2026 por Sam McVeety & Amir Hormati, Google Cloud) que formaliza o pattern "LLM Wiki" num formato portável e interoperável para conhecimento organizacional. Arquivos Markdown com YAML frontmatter, consumíveis por qualquer agente IA sem SDK. Inclui script bash de validação, guias de conversão (Notion, Obsidian, CSV) e integração com Google Cloud Knowledge Catalog via kcmd CLI/MCP.
+Cria, valida e enriquece bundles no [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81a/SPEC.md) — spec aberta (v0.3) que formaliza o pattern "LLM Wiki" num formato portável e interoperável para conhecimento organizacional. Arquivos Markdown com YAML frontmatter, consumíveis por qualquer agente IA sem SDK. Cobre proveniência, confiança (só eventos de verificação atuais), ciclo de vida (`status`, `superseded_by`, `stale_after`), computations atestadas e metadados do bundle. Inclui script bash de validação, guias de conversão (Notion, Obsidian, CSV) e integração com Google Cloud Knowledge Catalog via kcmd CLI/MCP. O desenvolvimento saiu do repositório [GoogleCloudPlatform/open-knowledge-format](https://github.com/GoogleCloudPlatform/open-knowledge-format), marcado como deprecated em 18/11/2026.
 
-**Quando usar:** criar bundles OKF, validar conformidade, enriquecer conceitos com schema/citations/cross-links, converter conhecimento existente (exports Notion, vaults Obsidian, planilhas) para OKF, estruturar base de conhecimento para agentes IA, gerar index.md e log.md, enviar bundles para o Knowledge Catalog via kcmd.
+**Quando usar:** criar bundles OKF, validar conformidade, enriquecer conceitos com schema/sources/cross-links, converter conhecimento existente (exports Notion, vaults Obsidian, planilhas) para OKF, estruturar base de conhecimento para agentes IA, gerar index.md e log.md, enviar bundles para o Knowledge Catalog via kcmd.
 
 📄 [Ver documentação completa](skills/okf-open-knowledge-format/SKILL.md) | 🌐 [okf.md](https://okf.md)
 
@@ -782,7 +782,7 @@ skills/
 │   └── scripts/         # compilador statechart, log, audit e verificador upstream
 ├── okf-open-knowledge-format/
 │   ├── SKILL.md
-│   ├── references/  # spec OKF, anatomia do bundle, regras de enriquecimento
+│   ├── references/  # spec OKF v0.3 (v0.2 e v0.1 como legado), anatomia do bundle, regras de enriquecimento
 │   └── scripts/     # validate.sh — validador de bundle
 ├── ralph-loop-kiro-specs/
 │   ├── SKILL.md

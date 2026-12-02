@@ -1,3 +1,5 @@
+> Legacy v0.2 specification. Current version: [spec-v03.md](spec-v03.md).
+
 # Open Knowledge Format (OKF)
 
 **Version 0.2**

@@ -1,6 +1,6 @@
 # Converting Sources to OKF
 
-Guides for transforming existing knowledge into conformant OKF bundles.
+Guides for transforming existing knowledge into conformant OKF v0.3 bundles. Prefer `generated: { by, at }` over the v0.1 `timestamp` field. Write `tags` as a YAML list.
 
 ---
 
@@ -19,7 +19,7 @@ Notion exports as markdown with properties in YAML-like format.
 | Type (select) | `type` (required) |
 | Name | `title` |
 | Tags (multi-select) | `tags` |
-| Last Edited | `timestamp` |
+| Last Edited | `generated.at` (use `generated: { by, at }` when the author is known; otherwise `generated.at` or the v0.1 legacy `timestamp`) |
 | URL | `resource` |
 
 4. **Convert links** — Notion uses `[Page Name](Page%20Name%20abc123def.md)`. Convert to clean relative paths: `[Page Name](./page-name.md)`
@@ -93,7 +93,7 @@ Each row becomes one concept document.
 | Short description | `description` field |
 | Tags / labels | `tags` field |
 | URL / link | `resource` field |
-| Last modified date | `timestamp` field |
+| Last modified date | `generated.at` (or v0.1 legacy `timestamp` if the producer is unknown) |
 | All other columns | Body content (as table or sections) |
 
 2. **Generate one `.md` per row:**
@@ -104,7 +104,7 @@ type: {category_column}
 title: {name_column}
 description: {description_column}
 tags: [{tag1}, {tag2}]
-timestamp: {date_column}T00:00:00Z
+generated: { by: "human:importer", at: "{date_column}" }
 ---
 
 # {name_column}
@@ -136,6 +136,6 @@ timestamp: {date_column}T00:00:00Z
 ### Edge cases
 
 - Empty cells: omit the field entirely (don't write empty strings)
-- Multi-value cells (comma-separated): parse into YAML list for `tags`
+- Multi-value cells (comma-separated): parse into a YAML list for `tags` (v0.3: write `tags` as a list; a scalar value is one tag, and consumers must not split it at commas)
 - Very long text cells: put in body as a section, not in frontmatter
 - Duplicate names: append a disambiguator (e.g., `widget-v1.md`, `widget-v2.md`)
