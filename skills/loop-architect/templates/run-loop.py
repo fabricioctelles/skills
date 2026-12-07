@@ -32,8 +32,28 @@ class RunnerError(RuntimeError):
     pass
 
 
+def ask(prompt: str) -> str:
+    try:
+        return input(prompt)
+    except EOFError as exc:
+        raise RunnerError(
+            "Interactive input required but stdin is closed; run in an interactive terminal"
+        ) from exc
+
+
+def spec_get(data: dict[str, Any], *keys: str) -> Any:
+    node: Any = data
+    trail: list[str] = []
+    for key in keys:
+        trail.append(key)
+        if not isinstance(node, dict) or key not in node:
+            raise RunnerError(f"loop.resolved.json is missing required field: {'.'.join(trail)}")
+        node = node[key]
+    return node
+
+
 def utc_now() -> str:
-    return _dt.datetime.now(_dt.UTC).replace(microsecond=0).isoformat()
+    return _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat()
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -131,12 +151,33 @@ def call_model(member: dict[str, Any], prompt: str, base_dir: Path) -> str:
     return result.stdout.strip()
 
 
+def _judge_candidates(text: str) -> list[str]:
+    candidates: list[str] = []
+    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    if fenced:
+        candidates.append(fenced.group(1).strip())
+    stripped = text.strip()
+    candidates.append(stripped)
+    brace = stripped.find("{")
+    if brace > 0:
+        candidates.append(stripped[brace:])
+    return [candidate for candidate in candidates if candidate]
+
+
 def parse_judge_output(text: str) -> dict[str, Any]:
-    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
-    candidate = fenced.group(1) if fenced else text.strip()
-    try:
-        parsed = json.loads(candidate)
-    except json.JSONDecodeError:
+    parsed: Any = None
+    for candidate in _judge_candidates(text):
+        try:
+            parsed = json.loads(candidate)
+            break
+        except json.JSONDecodeError:
+            try:
+                # Tolerate prose after the JSON object (e.g. a trailing summary).
+                parsed, _ = json.JSONDecoder().raw_decode(candidate)
+                break
+            except json.JSONDecodeError:
+                continue
+    if parsed is None:
         return {
             "verdict": REVISE,
             "blocking_issues": ["Judge output was not parseable JSON."],
@@ -167,13 +208,16 @@ class Runner:
         self.spec_path = spec_path.resolve()
         self.base_dir = self.spec_path.parent
         self.spec = load_json(self.spec_path)
-        self.workspace = relative_to_base(self.spec["workspace"]["dir"], self.base_dir)
+        self.workspace = relative_to_base(str(spec_get(self.spec, "workspace", "dir")), self.base_dir)
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.observability = self.spec.get("observability", {})
         self.run_log_path = self.workspace / self.observability.get("run_log", "run-log.md")
         self.state_path = self.workspace / self.observability.get("state_file", "state.json")
         self.state = self.load_state()
+        # Wall-clock budget accrues across resumed runs.
+        self.prior_elapsed = float(self.state.get("wall_clock_used_sec", 0) or 0)
         self.started = time.monotonic()
+        self.stop_reason: str | None = None
         # Per-run caches for the scrub layer: flagged-file contents are read
         # once per glob set, surfaced events are logged once per destination.
         self._flagged_cache: dict[tuple[str, ...], list[tuple[str, str]]] = {}
@@ -191,9 +235,13 @@ class Runner:
             "consent": {},
         }
 
+    def elapsed_sec(self) -> float:
+        return self.prior_elapsed + (time.monotonic() - self.started)
+
     def save_state(self, **updates: Any) -> None:
         self.state.update(updates)
         self.state["updated_at"] = utc_now()
+        self.state["wall_clock_used_sec"] = round(self.elapsed_sec(), 1)
         write_json(self.state_path, self.state)
 
     def append_log(self, event: str, **fields: Any) -> None:
@@ -207,7 +255,7 @@ class Runner:
         wall_clock_min = budget.get("wall_clock_min")
         if wall_clock_min is None:
             return
-        if time.monotonic() - self.started > float(wall_clock_min) * 60:
+        if self.elapsed_sec() > float(wall_clock_min) * 60:
             self.save_state(status="failed", failure="wall_clock_budget_exceeded")
             self.append_log("stop", reason="wall_clock_budget_exceeded")
             raise RunnerError("Wall-clock budget exceeded")
@@ -235,21 +283,28 @@ class Runner:
             return False
         self.append_log("no_progress_detected", gate=gate_name, count=count, failures=failures)
         if config.get("action", "stop") == "human_checkpoint":
-            answer = input("No-progress detected. Type 'continue' to allow one more revision: ").strip().lower()
+            answer = ask("No-progress detected. Type 'continue' to allow one more revision: ").strip().lower()
             if answer == "continue":
                 progress["count"] = 0
                 self.save_state(no_progress=progress)
                 self.append_log("no_progress_override", gate=gate_name)
                 return False
+        self.stop_reason = "no_progress_detected"
         self.save_state(status="failed", failure="no_progress_detected", blocking_issues=failures)
         return True
 
     def criteria(self, ids: list[str]) -> list[dict[str, Any]]:
         by_id = self.spec.get("criteria_by_id", {})
+        missing = [item for item in ids if item not in by_id]
+        if missing:
+            raise RunnerError(f"Gate references unknown criteria: {', '.join(missing)}")
         return [by_id[item] for item in ids]
 
     def member(self, member_id: str) -> dict[str, Any]:
-        return self.spec["council_by_id"][member_id]
+        by_id = spec_get(self.spec, "council_by_id")
+        if member_id not in by_id:
+            raise RunnerError(f"Unknown council member: {member_id}")
+        return by_id[member_id]
 
     def redactions_for(self, member_id: str) -> list[str]:
         # Defaults always apply; configured egress redactions extend them.
@@ -388,7 +443,7 @@ class Runner:
                 print(f"Warning: {note}")
         if not matching:
             print("No privacy.egress entry covers this member; consent is required by default.")
-        answer = input("Type 'yes' to consent to this first send: ").strip().lower()
+        answer = ask("Type 'yes' to consent to this first send: ").strip().lower()
         if answer != "yes":
             self.save_state(status="blocked", failure=f"consent_refused:{member_id}")
             raise RunnerError(f"Consent refused for {member_id}")
@@ -397,10 +452,10 @@ class Runner:
         self.save_state(consent=consent)
 
     def gather_context(self) -> str:
-        goal = self.spec["goal"]
+        goal = spec_get(self.spec, "goal")
         redaction_globs = self.all_redaction_globs()
         chunks: list[str] = []
-        for index, source in enumerate(goal.get("context_sources", []), start=1):
+        for index, source in enumerate(goal.get("context_sources", []) or [], start=1):
             self.enforce_wall_clock()
             if "file" in source:
                 try:
@@ -436,19 +491,20 @@ class Runner:
         return context
 
     def host_prompt(self, phase: str, artifact: str = "", review: str = "") -> str:
-        goal = self.spec["goal"]
+        statement = spec_get(self.spec, "goal", "statement")
+        done = spec_get(self.spec, "goal").get("definition_of_done", "")
         if phase == "plan":
             return (
                 "Draft plan.md for this loop.\n\n"
-                f"Goal:\n{goal['statement']}\n\n"
-                f"Definition of done:\n{goal['definition_of_done']}\n\n"
+                f"Goal:\n{statement}\n\n"
+                f"Definition of done:\n{done}\n\n"
                 f"Context:\n{(self.workspace / 'context.md').read_text(encoding='utf-8')}\n"
             )
         if phase == "delivery":
             return (
                 "Write the next delivery artifact for this loop.\n\n"
-                f"Goal:\n{goal['statement']}\n\n"
-                f"Definition of done:\n{goal['definition_of_done']}\n\n"
+                f"Goal:\n{statement}\n\n"
+                f"Definition of done:\n{done}\n\n"
                 f"Plan:\n{(self.workspace / 'plan.md').read_text(encoding='utf-8')}\n"
             )
         if phase == "revise":
@@ -464,7 +520,7 @@ class Runner:
         # not match redaction globs.
         scrubbed, hits = self.scrub_flagged_content(prompt, self.all_redaction_globs())
         self.surface_redaction("prompt for host", hits)
-        return call_model(self.spec["host"], scrubbed, self.base_dir)
+        return call_model(spec_get(self.spec, "host"), scrubbed, self.base_dir)
 
     def run_host(self, phase: str, target: Path, artifact: str = "", review: str = "") -> None:
         self.enforce_wall_clock()
@@ -570,7 +626,7 @@ class Runner:
     def human_check(self, criterion: dict[str, Any]) -> dict[str, Any]:
         print()
         print(criterion["prompt"])
-        answer = input("Type 'pass' to approve, anything else to request revision: ").strip().lower()
+        answer = ask("Type 'pass' to approve, anything else to request revision: ").strip().lower()
         return {
             "id": criterion["id"],
             "type": "human",
@@ -579,8 +635,8 @@ class Runner:
         }
 
     def run_gate(self, gate_name: str, artifact_path: Path, artifact_label: str) -> bool:
-        gate = self.spec["gates"][gate_name]
-        criteria = self.criteria(gate.get("criteria", []))
+        gate = spec_get(self.spec, "gates", gate_name)
+        criteria = self.criteria(gate.get("criteria", []) or [])
         max_revisions = int(gate.get("max_revisions", 0))
         revision = 0
         self.append_log("gate_start", gate=gate_name, artifact=artifact_label)
@@ -616,7 +672,7 @@ class Runner:
             if policy == "revise_until_clean" and not failures:
                 source = gate.get("verdict_source")
                 if source == "human":
-                    answer = input(f"Type 'pass' if {artifact_label} is clean: ").strip().lower()
+                    answer = ask(f"Type 'pass' if {artifact_label} is clean: ").strip().lower()
                     verdict = {
                         "verdict": PASS if answer == PASS else REVISE,
                         "blocking_issues": [] if answer == PASS else ["human requested revision"],
@@ -629,12 +685,16 @@ class Runner:
                 if verdict.get("verdict") == REVISE:
                     failures.extend(verdict.get("blocking_issues") or ["Judge requested revision"])
 
+            synthetic_pass = False
             if policy == "fixed_passes":
                 if failures:
                     pass
                 elif revision >= max_revisions:
                     return True
                 else:
+                    # Not a real failure: it only forces another reviewer pass,
+                    # so it must not feed the no-progress stall detector.
+                    synthetic_pass = True
                     failures.append("fixed_passes reviewer pass")
 
             if not failures:
@@ -647,7 +707,7 @@ class Runner:
             write_text(review_path, review_text)
             self.append_log("gate_blocked", gate=gate_name, review=review_path.name, failures=failures)
 
-            if self.no_progress_reached(gate_name, failures):
+            if not synthetic_pass and self.no_progress_reached(gate_name, failures):
                 return False
 
             if revision >= max_revisions:
@@ -665,6 +725,17 @@ class Runner:
             self.save_state(status=f"{gate_name}_revision_{revision}", last_review=str(review_path))
             self.append_log("revision", gate=gate_name, revision=revision, artifact=artifact_label)
 
+    def human_checkpoint(self, name: str) -> None:
+        checkpoints = self.spec.get("loop_control", {}).get("human_checkpoints", []) or []
+        if name not in checkpoints:
+            return
+        answer = ask(f"Human checkpoint {name!r}: type 'continue' to proceed: ").strip().lower()
+        if answer != "continue":
+            self.save_state(status="blocked", failure=f"human_checkpoint:{name}")
+            self.append_log("stop", reason=f"human_checkpoint:{name}")
+            raise RunnerError(f"Stopped at human checkpoint {name}")
+        self.append_log("human_checkpoint_passed", checkpoint=name)
+
     def run(self) -> int:
         try:
             return self._run()
@@ -678,7 +749,12 @@ class Runner:
             raise
 
     def _run(self) -> int:
-        self.save_state(status="running")
+        if self.state.get("status") == "passed":
+            print("Looper run already passed. Delete the workspace state to re-run.")
+            return 0
+        # Resuming: stale stall counts from an interrupted run must not
+        # insta-trip the detector on the first new gate round.
+        self.save_state(status="running", no_progress={"count": 0, "signature": "", "gate": ""})
         self.append_log("run_start", spec=str(self.spec_path))
         self.gather_context()
 
@@ -687,18 +763,25 @@ class Runner:
             self.run_host("plan", plan_path)
         if not self.run_gate("plan_gate", plan_path, "plan.md"):
             return 1
+        self.human_checkpoint("after_plan")
 
-        max_iterations = int(self.spec["loop_control"]["max_iterations"])
-        for iteration in range(1, max_iterations + 1):
+        max_iterations = int(spec_get(self.spec, "loop_control", "max_iterations"))
+        start_iteration = max(1, int(self.state.get("iteration", 0) or 0))
+        for iteration in range(start_iteration, max_iterations + 1):
             self.enforce_wall_clock()
             self.save_state(status="delivery", iteration=iteration)
             delivery_path = self.workspace / f"delivery-{iteration}.md"
-            self.run_host("delivery", delivery_path)
+            if not delivery_path.exists():
+                self.run_host("delivery", delivery_path)
             if self.run_gate("delivery_gate", delivery_path, delivery_path.name):
                 self.save_state(status="passed", final_delivery=str(delivery_path), completed_at=utc_now())
                 self.append_log("run_passed", final_delivery=str(delivery_path))
                 print(f"Looper run passed. Final delivery: {delivery_path}")
                 return 0
+            if self.stop_reason:
+                # A stop-class failure (e.g. no-progress with action: stop)
+                # ends the whole run, not just this delivery attempt.
+                return 1
 
         self.save_state(status="failed", failure="max_iterations_reached")
         self.append_log("stop", reason="max_iterations_reached")

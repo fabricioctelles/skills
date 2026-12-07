@@ -11,8 +11,8 @@ description: >
   LOOP.md, and run-loop.py.
 metadata:
   author: https://ft.ia.br
-  version: "1.2"
-  date: 2026-10-14
+  version: "1.3"
+  date: 2026-12-03
   repository: https://github.com/fabricioctelles/skills
   license: MIT
   original_project: https://github.com/ksimback/looper
@@ -21,6 +21,9 @@ metadata:
     Reinterpretation of Looper (MIT License) by Kevin Simback, adapted for
     Kiro CLI with native /goal, subagent, and review loop integration.
   category: code-scaffolding-and-templates
+  upstream:
+    repo: https://github.com/ksimback/looper
+    commit: 8a9b798  # security/validation fixes (#3, #11, #12, #18, #19) ported; lint, loop templates, CI not ported
 ---
 
 # Loop Architect
@@ -150,6 +153,10 @@ For scheduled runs, CI integration, or when you need strict budget enforcement.
 - Write argv arrays, never shell command strings, for all model invocations.
 - Do not write API keys, tokens, or credentials into any emitted file.
 - Default redaction globs: `.env`, `.env.*`, `secrets/**`, `**/*.key`.
+- `workspace.dir` and file/cmd context paths must stay inside the loop
+  directory; `compile` rejects absolute paths and `..` escapes.
+- Never put credentials in `--invoke` or `--notes`; `register-model` refuses
+  secret-shaped values (the registry stores invocation metadata only).
 - Keep `loop.yaml` human-readable and commented.
 - Keep `RUN_IN_SESSION.md` as the default/easy execution handoff.
 - Copy `templates/run-loop.py` exactly unless the user asks to edit it.
@@ -161,10 +168,11 @@ Detect model CLIs:
 python3 ~/.kiro/skills/loop-architect/scripts/looper.py detect-models --write
 ```
 
-Register a custom CLI:
+Register a custom CLI (quote the whole invocation when it has flags; the
+registry refuses values that look like credentials):
 ```bash
 python3 ~/.kiro/skills/loop-architect/scripts/looper.py register-model <id> \
-  --invoke kiro-cli chat --trust-all-tools -p --authed
+  --invoke "kiro-cli chat --trust-all-tools -p" --authed
 ```
 
 Compile and render:
@@ -225,6 +233,9 @@ Stops: pass gates | max 12 iterations | no progress x2 | budget 30m, $5.0
 - At least one criterion is not purely vibe-based.
 - Each `revise_until_clean` gate has a valid `verdict_source`.
 - Every external invocation is an argv array with a timeout.
+- Budget caps (`usd`, `tokens`, `wall_clock_min`) are positive numbers.
+- Council member ids are unique, and each `verdict_source` is a member of its
+  own gate.
 - Cross-vendor egress is scoped, redacted, and consent-gated.
 - `loop_control` has iteration, revision, no-progress, and budget caps.
 - Execution boundary and isolation are explicit.
