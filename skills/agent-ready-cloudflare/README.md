@@ -2,13 +2,13 @@
 
 Scan any website for AI agent readiness and get actionable fix prompts — powered by [isitagentready.com](https://isitagentready.com).
 
-This skill wraps the Cloudflare "Is It Agent Ready?" scanner into a reusable agent skill with full API documentation, 25 implementation sub-skills, and copy-paste prompts for every failing check.
+This skill wraps the Cloudflare "Is It Agent Ready?" scanner into a reusable agent skill with full API documentation, 26 implementation sub-skills, and copy-paste prompts for every failing check.
 
 ---
 
 ## What It Does
 
-Give it a domain. It scans 23 checks across 5 categories and tells you:
+Give it a domain. It scans 24 checks across 5 categories and tells you:
 
 - **What level** your site is at (0–5)
 - **What's passing** and what's failing
@@ -59,7 +59,7 @@ Call the `scan_site` tool with `{"url": "https://example.com"}`.
 
 ---
 
-## The 23 Checks
+## The 24 Checks
 
 ### Discoverability
 
@@ -75,39 +75,40 @@ Call the `scan_site` tool with `{"url": "https://example.com"}`.
 | # | Check | What passes |
 |---|-------|-------------|
 | 5 | **Markdown for Agents** | `Accept: text/markdown` → response with `Content-Type: text/markdown` |
+| 6 | **Search for Agents** | `GET /.well-known/search?q=` returns `text/markdown` with an `Accept-Query` header or a `# Search results for:` heading *(informational)* |
 
 ### Bot Access Control
 
 | # | Check | What passes |
 |---|-------|-------------|
-| 6 | **AI bot rules** | robots.txt has `User-agent` entries for AI search crawlers (OAI-SearchBot, Claude-SearchBot, PerplexityBot) or training crawlers (GPTBot, ClaudeBot, Google-Extended), or wildcard rules that apply to all crawlers |
-| 7 | **Content Signals** | robots.txt has `Content-Signal:` directives (ai-train, search, ai-input) |
-| 8 | **Web Bot Auth** | `/.well-known/http-message-signatures-directory` with valid JWKS *(informational)* |
+| 7 | **AI bot rules** | robots.txt has `User-agent` entries for AI search crawlers (OAI-SearchBot, Claude-SearchBot, PerplexityBot) or training crawlers (GPTBot, ClaudeBot, Google-Extended), or wildcard rules that apply to all crawlers |
+| 8 | **Content Signals** | robots.txt has `Content-Signal:` directives (ai-train, search, ai-input) |
+| 9 | **Web Bot Auth** | `/.well-known/http-message-signatures-directory` with valid JWKS *(informational)* |
 
 ### API, Auth, MCP & Skill Discovery
 
 | # | Check | What passes |
 |---|-------|-------------|
-| 9 | **API Catalog** | `/.well-known/api-catalog` returns `application/linkset+json` (RFC 9727) |
-| 10 | **OAuth/OIDC** | `/.well-known/openid-configuration` or `oauth-authorization-server` with valid metadata |
-| 11 | **OAuth Protected Resource** | `/.well-known/oauth-protected-resource` with `resource` + `authorization_servers` (RFC 9728) |
-| 12 | **Auth.md** | `/auth.md` with valid H1; optionally PRM + AS metadata |
-| 13 | **MCP Server Card** | `/.well-known/mcp/server-card.json` with `serverInfo`, transport, capabilities (SEP-1649) |
-| 14 | **A2A Agent Card** | `/.well-known/agent-card.json` with name, version, supportedInterfaces |
-| 15 | **Agent Skills Index** | `/.well-known/agent-skills/index.json` with skills array (v0.2.0) |
-| 16 | **WebMCP** | Page registers tools via `document.modelContext.registerTool()` (legacy `navigator.modelContext` also detected) or declares them with `<form toolname tooldescription>` |
-| 17 | **ARD** | `/.well-known/ai-catalog.json` with `specVersion`, `host`, and non-empty `entries` |
-| 18 | **Personal Agent Protocol (Poppy)** | `/.well-known/poppy.json` (draft 0.1) with valid organization/domain; matching OAuth issuer + `poppy_domains` when auth is declared *(informational)* |
+| 10 | **API Catalog** | `/.well-known/api-catalog` returns `application/linkset+json` (RFC 9727) |
+| 11 | **OAuth/OIDC** | `/.well-known/openid-configuration` or `oauth-authorization-server` with valid metadata |
+| 12 | **OAuth Protected Resource** | `/.well-known/oauth-protected-resource` with `resource` + `authorization_servers` (RFC 9728) |
+| 13 | **Auth.md** | `/auth.md` with valid H1; optionally PRM + AS metadata |
+| 14 | **MCP Server Card** | `/.well-known/mcp/server-card.json` with `serverInfo`, transport, capabilities (SEP-1649) |
+| 15 | **A2A Agent Card** | `/.well-known/agent-card.json` with name, version, supportedInterfaces |
+| 16 | **Agent Skills Index** | `/.well-known/agent-skills/index.json` with skills array (v0.2.0) |
+| 17 | **WebMCP** | Page registers tools via `document.modelContext.registerTool()` (legacy `navigator.modelContext` also detected) or declares them with `<form toolname tooldescription>` |
+| 18 | **ARD** | `/.well-known/ai-catalog.json` with `specVersion`, `host`, and non-empty `entries` |
+| 19 | **Personal Agent Protocol (Poppy)** | `/.well-known/poppy.json` (draft 0.1) with valid organization/domain; matching OAuth issuer + `poppy_domains` when auth is declared *(informational)* |
 
 ### Commerce *(optional — scored only for e-commerce sites)*
 
 | # | Check | What passes |
 |---|-------|-------------|
-| 19 | **x402** | API routes return HTTP 402 with x402 payment headers |
-| 20 | **MPP** | `/openapi.json` with `x-payment-info` on payable operations |
-| 21 | **UCP** | `/.well-known/ucp` with protocol_version and services |
-| 22 | **ACP** | `/.well-known/acp.json` with protocol metadata |
-| 23 | **AP2** | A2A Agent Card includes AP2 extension with role |
+| 20 | **x402** | API routes return HTTP 402 with x402 payment headers |
+| 21 | **MPP** | `/openapi.json` with `x-payment-info` on payable operations |
+| 22 | **UCP** | `/.well-known/ucp` with protocol_version and services |
+| 23 | **ACP** | `/.well-known/acp.json` with protocol metadata |
+| 24 | **AP2** | A2A Agent Card includes AP2 extension with role |
 
 ---
 
@@ -140,7 +141,7 @@ Scanning a site at Level 1 produces a report like:
 | Category                          | Score |
 |-----------------------------------|-------|
 | Discoverability                   | 2/3   |
-| Content                           | 0/1   |
+| Content                           | 0/2   |
 | Bot Access Control                | 1/3   |
 | API, Auth, MCP & Skill Discovery  | 0/7   |
 
@@ -152,7 +153,7 @@ Scanning a site at Level 1 produces a report like:
 - ✅ **sitemap.xml** — sitemap.xml exists with valid structure
 - ❌ **Link headers** — No Link headers found on homepage
 
-### Content (0/1)
+### Content (0/2)
 
 - ❌ **Markdown for Agents** — Site does not support Markdown for Agents
 
@@ -203,7 +204,7 @@ Skill: <URL to the detailed SKILL.md>
 Docs: <links to RFCs and specs>
 ```
 
-The SKILL.md contains templates for all 23 checks. The `{issue}` placeholder is replaced with the actual message from the API response.
+The SKILL.md contains templates for all 24 checks. The `{issue}` placeholder is replaced with the actual message from the API response.
 
 ---
 
@@ -302,6 +303,7 @@ agent-ready-cloudflare/
 │
 │   Content
 ├── markdown-negotiation/SKILL.md      ← Accept: text/markdown negotiation
+├── search-for-agents/SKILL.md         ← /.well-known/search (informational)
 │
 │   Bot Access Control
 ├── ai-rules/SKILL.md                  ← AI bot User-agent rules
@@ -327,9 +329,9 @@ agent-ready-cloudflare/
 └── acp/SKILL.md                       ← Agent Commerce Protocol
 ```
 
-Note: no local `ap2/` folder (AP2 is covered via parent prompt / A2A card extension). Upstream lists 23 scanner checks.
+Note: no local `ap2/` folder (AP2 is covered via parent prompt / A2A card extension). As of 2026-12-07 the scan API still returns `ap2` and official `llms-full.txt` lists it as check 24; the public customize-scan UI omits it. Upstream lists 24 scanner checks.
 
-**27 files** — 1 README + 1 main skill + 25 implementation sub-skills.
+**28 files** — 1 README + 1 main skill + 26 implementation sub-skills.
 
 ---
 
@@ -344,6 +346,7 @@ Note: no local `ap2/` folder (AP2 is covered via parent prompt / A2A card extens
 | Agent Skills Index | https://isitagentready.com/.well-known/agent-skills/index.json |
 | MCP Server Card | https://isitagentready.com/.well-known/mcp/server-card.json |
 | Full docs (llms-full.txt) | https://isitagentready.com/llms-full.txt |
+| Search for Agents | https://developers.cloudflare.com/ai-search/how-to/search-for-agents/ |
 | Cloudflare Agents | https://developers.cloudflare.com/agents/ |
 | MCP Protocol | https://modelcontextprotocol.io/ |
 | Content Signals | https://contentsignals.org/ |

@@ -1,14 +1,14 @@
 ---
 name: agent-ready-scan-site
 description: >
-  Sub-skill: Scan any URL for agent readiness. Checks 23 standards across 5 categories,
+  Sub-skill: Scan any URL for agent readiness. Checks 24 standards across 5 categories,
   returns readiness level (0-5), status of all checks, and fix instructions.
 ---
 # Skill: Scan Site for Agent Readiness
 
 ## What This Skill Does
 
-Scans any website URL and checks whether it implements the standards and protocols that make it accessible to AI agents. Checks 23 standards across 5 categories: discoverability, content accessibility, bot access control, API/auth/MCP discovery, and commerce. Returns a readiness level (0-5), the status of all 23 checks, and fix instructions for any failing checks.
+Scans any website URL and checks whether it implements the standards and protocols that make it accessible to AI agents. Checks 24 standards across 5 categories: discoverability, content accessibility, bot access control, API/auth/MCP discovery, and commerce. Returns a readiness level (0-5), the status of all 24 checks, and fix instructions for failing scored checks. Informational checks retain their results without fix instructions.
 
 ## When to Use It
 
@@ -53,14 +53,18 @@ The response includes:
 - `levelName`: Human-readable level name (e.g., "Agent-Readable")
 - `checks`: Object with 5 categories, each containing individual check results
 - `nextLevel`: What's needed to reach the next level
-- Each check has `status` ("pass", "fail", or "unableToCheck") and a `message`
+- Each check has `status` ("pass", "fail", "neutral", or "unableToCheck") and a `message`
 
 ### Agent Format
 
-Returns a markdown document listing:
-- The site's current score (e.g., "3/5 Agent-Readable")
-- All failing checks with descriptions and fix instructions
-- If all checks pass, a confirmation message
+Returns a markdown document with:
+- The site's readiness score (e.g., "Score: 3/5 (Agent-Readable)")
+- Each failing scored check with its fix instructions and implementation guide
+- When no scored check fails: "All checks passed!" at Level 5, otherwise the score
+  and a note that optional checks and next-level requirements are in the JSON response
+
+Informational checks (OAuth discovery, OAuth Protected Resource, Auth.md, Poppy and
+Search for Agents) are not listed. Use the JSON format for their results.
 
 ### Level Scale
 
@@ -76,3 +80,6 @@ Returns a markdown document listing:
 Personal Agent Protocol (Poppy) draft discovery is included in all/API scans as
 `personalAgentProtocol`. It validates public metadata and issuer binding, and is
 informational: it does not affect readiness levels or percentage scores.
+
+Search for Agents is included as `searchForAgents` under content accessibility.
+It is also informational and does not affect readiness levels or percentage scores.

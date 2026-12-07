@@ -6,13 +6,13 @@ description: >
   interpreting results, generating implementation prompts, and fixing every check.
   Use when the user mentions "agent ready", "isitagentready", "AI agent scan",
   "agent readiness", "agent-ready score", "MCP server card", "agent skills index",
-  "markdown for agents", "content signals", "web bot auth", "agent discovery",
+  "markdown for agents", "search for agents", "content signals", "web bot auth", "agent discovery",
   "RFC 9727", "RFC 8288", "RFC 9728", "SEP-1649", "WebMCP", "ARD", "ai-catalog",
   "x402", "UCP", "ACP", or wants to make a website discoverable and usable by AI agents.
 metadata:
   author: Cloudflare / isitagentready.com
-  version: "3.3"
-  date: 2026-10-28
+  version: "3.4"
+  date: 2026-12-07
   source: https://isitagentready.com
   category: product-verification
 ---
@@ -42,7 +42,7 @@ curl -s -X POST 'https://isitagentready.com/api/scan' \
   -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36' \
   -H 'Referer: https://isitagentready.com/' \
   -H 'Origin: https://isitagentready.com' \
-  -d '{"url":"https://DOMAIN/","enabledChecks":["robotsTxt","sitemap","linkHeaders","dnsAid","markdownNegotiation","robotsTxtAiRules","contentSignals","webBotAuth","apiCatalog","oauthDiscovery","oauthProtectedResource","authMd","mcpServerCard","a2aAgentCard","agentSkills","webMcp","ard","personalAgentProtocol","x402","mpp","ucp","acp","ap2"]}'
+  -d '{"url":"https://DOMAIN/","enabledChecks":["robotsTxt","sitemap","linkHeaders","dnsAid","markdownNegotiation","searchForAgents","robotsTxtAiRules","contentSignals","webBotAuth","apiCatalog","oauthDiscovery","oauthProtectedResource","authMd","mcpServerCard","a2aAgentCard","agentSkills","webMcp","ard","personalAgentProtocol","x402","mpp","ucp","acp","ap2"]}'
 ```
 
 Replace `DOMAIN` with the target domain.
@@ -139,10 +139,11 @@ write it to the requested path.
 | Link headers | `linkHeaders` | Homepage includes `Link` headers with agent-useful relations (`service-desc`, `api-catalog`, etc.) |
 | DNS-AID | `dnsAid` | SVCB/HTTPS records found under `_agents` namespace via DNS-over-HTTPS (Cloudflare → Google fallback) |
 
-### Content (1 check)
+### Content (2 checks)
 | Check | API Key | Pass criteria |
 |-------|---------|---------------|
 | Markdown for Agents | `markdownNegotiation` | `Accept: text/markdown` returns `Content-Type: text/markdown` |
+| Search for Agents | `searchForAgents` | `GET /.well-known/search?q=...` returns `2xx` `text/markdown` identified by an `Accept-Query` header or a `# Search results for:` heading (pages converted to Markdown don't count). Informational — does not affect level or score |
 
 ### Bot Access Control (3 checks)
 | Check | API Key | Pass criteria |
@@ -213,7 +214,7 @@ Origin: https://isitagentready.com
   "url": "https://example.com/",
   "enabledChecks": [
     "robotsTxt", "sitemap", "linkHeaders", "dnsAid",
-    "markdownNegotiation",
+    "markdownNegotiation", "searchForAgents",
     "robotsTxtAiRules", "contentSignals", "webBotAuth",
     "apiCatalog", "oauthDiscovery", "oauthProtectedResource", "authMd",
     "mcpServerCard", "a2aAgentCard", "agentSkills", "webMcp", "ard",
@@ -247,9 +248,9 @@ The scanner practices what it preaches. These are its own agent-ready endpoints:
 | `/.well-known/api-catalog` | RFC 9727 linkset with scan API and MCP server entries |
 | `/.well-known/mcp/server-card.json` | MCP Server Card (Streamable HTTP transport) |
 | `/.well-known/mcp.json` | Same MCP Server Card (alternate path) |
-| `/.well-known/agent-skills/index.json` | 25 skills in Agent Skills Discovery v0.2.0 format |
+| `/.well-known/agent-skills/index.json` | 26 skills in Agent Skills Discovery v0.2.0 format |
 | `/llms.txt` | LLM-friendly overview of the scanner |
-| `/llms-full.txt` | Full documentation — canonical reference for all 23 checks, pass criteria, and level system |
+| `/llms-full.txt` | Full documentation — canonical reference for all 24 checks, pass criteria, and level system |
 | `/api/health` | Health check (`{"status":"ok"}`) |
 | `/mcp` | Streamable HTTP MCP server with `scan_site` tool |
 
@@ -348,7 +349,7 @@ HEADERS = {
     "Referer": "https://isitagentready.com/",
     "Origin": "https://isitagentready.com"
 }
-CHECKS = ["robotsTxt","sitemap","linkHeaders","dnsAid","markdownNegotiation",
+CHECKS = ["robotsTxt","sitemap","linkHeaders","dnsAid","markdownNegotiation","searchForAgents",
           "robotsTxtAiRules","contentSignals","webBotAuth","apiCatalog",
           "oauthDiscovery","oauthProtectedResource","authMd","mcpServerCard",
           "a2aAgentCard","agentSkills","webMcp","ard","personalAgentProtocol",
@@ -378,6 +379,7 @@ for domain in domains:
 
 ### Content
 - [markdown-negotiation/SKILL.md](markdown-negotiation/SKILL.md) — Return markdown on `Accept: text/markdown`
+- [search-for-agents/SKILL.md](search-for-agents/SKILL.md) — Site-wide search at `/.well-known/search` (informational)
 
 ### Bot Access Control
 - [ai-rules/SKILL.md](ai-rules/SKILL.md) — AI bot `User-agent` rules in robots.txt
@@ -486,6 +488,22 @@ Docs: https://developers.cloudflare.com/fundamentals/reference/markdown-for-agen
 ```
 
 Sub-skill: [markdown-negotiation/SKILL.md](markdown-negotiation/SKILL.md)
+
+### `searchForAgents`
+
+```
+Goal: Offer a site-wide search endpoint for agents at /.well-known/search
+
+Issue: {issue}
+
+Fix: Serve GET /.well-known/search?q={query} as text/markdown search results, not an ordinary page. Successful responses should include an Accept-Query header and start with a # Search results for: "<query>" heading (the scanner needs at least one of the two). Return 503 with Retry-After while the index is being built, instead of HTML. Advertise the endpoint with agent:instructions, agent:endpoint, agent:method, and agent:documentation in HTML meta tags and, if you serve Markdown for Agents, in an agent: block in YAML front-matter. On Cloudflare, turn on Search for Agents for the zone. Informational: does not affect level or score.
+
+Skill: https://isitagentready.com/.well-known/agent-skills/search-for-agents/SKILL.md
+
+Docs: https://developers.cloudflare.com/ai-search/how-to/search-for-agents/
+```
+
+Sub-skill: [search-for-agents/SKILL.md](search-for-agents/SKILL.md)
 
 ### `robotsTxtAiRules`
 
@@ -819,3 +837,5 @@ Fix: Add AP2 extension to your A2A Agent Card at /.well-known/agent-card.json wi
 
 Docs: https://ap2-protocol.org/
 ```
+
+As of 2026-12-07 the scan API still accepts `enabledChecks: ["ap2"]` and returns `checks.commerce.ap2` (official `llms-full.txt` lists it as check 24, opt-in). The public customize-scan UI and the short `/llms.txt` commerce list show x402, MPP, UCP, and ACP only. Keep `ap2` in `enabledChecks` so a default API scan stays complete.
