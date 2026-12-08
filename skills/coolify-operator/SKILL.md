@@ -3,12 +3,12 @@ name: coolify-operator
 description: Master Coolify operator for self-hosted deployment platform. Use when the user mentions 'coolify', 'deploy on coolify', 'list/restart/redeploy applications', 'view coolify logs', 'coolify API/CLI', 'manage coolify servers/databases/apps', or 'coolify context'. Automates deployments and management via REST API or official CLI.
 metadata:
   author: ft.ia.br
-  version: "3.5"
-  date: 2026-11-12
+  version: "3.6"
+  date: 2026-12-08
   license: MIT
   category: ci-cd-and-deployment
   coolify_cli_version: "1.11.0"
-  coolify_version: "4.7.3"
+  coolify_version: "4.7.10"
   upstream_commit: "3738289a2a47050fa70007a571fbed00cb1c6d6e"
 ---
 
@@ -18,7 +18,7 @@ Skill for operating Coolify instances through the **official CLI** or **REST API
 
 **Pinned upstream:** coolify-cli **v1.11.0** (`3738289a2a47050fa70007a571fbed00cb1c6d6e`) — Coolify v4 surface. Prefer command forms from `llms.txt` / `llms-full.txt` on that tag.
 
-**Release notes reviewed:** Coolify v4.7.3 (November 2026). This records upstream changes; it does not assert that every homelab instance has been upgraded.
+**Release notes reviewed:** Coolify v4.6.0 and v4.7.4–v4.7.10 (up to v4.7.10, 2026-11-28, the latest stable release at review time), on top of the earlier reviews through v4.7.3. This records upstream changes; it does not assert that every homelab instance has been upgraded. The v4.8.0-rc.1 pre-release and the untagged coolify-cli `main` are covered only in [references/pre-release.md](references/pre-release.md), never as the default path.
 
 ### CLI v1.11.0 / Current CLI Coverage
 
@@ -74,6 +74,56 @@ The pinned CLI v1.11.0 and the current upstream `main` command catalog do not do
 
 ---
 
+## Recent Changes (v4.6.x – v4.7.x)
+
+Highlights for operators, based on the [v4.6.0](https://github.com/coollabsio/coolify/releases/tag/v4.6.0) and [v4.7.4](https://github.com/coollabsio/coolify/releases/tag/v4.7.4) through [v4.7.10](https://github.com/coollabsio/coolify/releases/tag/v4.7.10) release notes. Comparing the official OpenAPI specs of v4.7.3 and v4.7.10 shows **no added or removed REST operations**; the changes below are parameters, behavior and security fixes.
+
+### API tokens need the `delete` ability (breaking, v4.6.0)
+
+Since v4.6.0, **every delete through the REST API and the MCP server requires a token with the `delete` ability (or `root`)**. A token with `write` alone can no longer delete resources, environment variables, storages, backups, scheduled tasks or tags, or detach a tag. The same release added token access levels that stack from lower to higher: read, read sensitive, deploy, write, delete, root. A token can be limited to selected projects, environments or resources and never gets more access than its owner.
+
+- If a delete that worked before now fails, check the token's abilities first. Edit the token's permissions to add `delete` (its value stays the same), or create a new token. Do not reach for `root` as a shortcut.
+- The registry check and registry logout endpoints also require the `deploy` ability since v4.6.0, like the registry login.
+- Deleting a server with `force=true` or `delete_from_provider=true` additionally needs the `write` and `deploy` permissions, per the v4.7.10 OpenAPI.
+- The CLI uses the same API tokens, so `coolify ... delete` and `server remove` are subject to the same permission.
+
+### Security fixes to know about (v4.7.6, v4.7.7, v4.7.10)
+
+- **v4.7.6** (marked "update immediately" in the release notes): fixes critical CVEs in dependencies of the Coolify image (PHP, nginx and Node.js upstream, not in Coolify itself). It binds PHP-FPM in the `coolify` container to the loopback interface, and uses the nginx defaults of the `serversideup/php` image: PHP-FPM runs only existing PHP scripts outside `/storage`, responses carry `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`, and requests for dotfiles and for backup, config, log, SQL and shell files return `403`.
+- **v4.7.7:** hardens the first SSO sign-in of accounts that a team invitation created (an instance admin can run `php artisan user:allow-sso-link <email>` when email is not set up). It also keeps preview variables out of **public** previews when their value only resolves to the production value, such as `{{team.KEY}}`. A public preview that used such a variable no longer gets it after the upgrade, so give the preview variable its own value. It also hardens input validation for preview deployments (a preview Docker tag must be a valid image tag, and a preview pull request URL must use http or https).
+- **v4.7.10:** binds the DNS ports of the `Pi-hole` service template to `127.0.0.1` by default, so a new Pi-hole on a public server is not an open DNS resolver (set `PIHOLE_DNS_BIND_ADDRESS` to a LAN or VPN address to serve a network). It limits the Git credentials of pull request preview deployments to the application's repository, and updates Laravel (GHSA-8h64-cpq2-9h2g, GHSA-c25c-x5r7-2v5m), `serversideup/php`, nginx and cloudflared.
+- If you stay on an older 4.7 patch, upgrade at least to v4.7.10 and confirm the instance version first; the `coolify_version` metadata tracks reviewed release notes, not the state of each instance.
+
+### Behavior changes
+
+- **Preview runtime variables (v4.7.4):** a preview gets the production runtime variables again when the variable has no preview variable, **except when `PR deployment access` is public**. The deployment log lists each variable that a preview does not get. Combined with the v4.7.7 change above, a public preview never receives production values; set preview-specific values instead.
+- **Compose volumes with a variable host path (v4.7.8):** after the upgrade to v4.7.7, a short-syntax Compose volume such as `${DATA}/config:/config` whose variable has a host path value could mount an empty host folder instead of the existing Docker volume. v4.7.8 keeps a volume that the resource had before while its entry exists in `Persistent Storage`, and the deployment log shows a warning. To use the host path instead, copy the data and delete the entry. Check this before upgrading a resource that uses such a variable.
+- **Deployment responses (v4.7.10):** the deploy, start and restart endpoints return the uuid of the deployment that is **already queued or in progress**. Before, `POST /api/v1/deploy` could return a `deployment_uuid` that did not exist when the commit was already queued, so `GET /api/v1/deployments/{uuid}` answered 404. **Start and restart answer `429` when the deployment queue is full**; wait and retry later instead of looping.
+- **Other fixes worth knowing:** v4.7.10 fixes the image scan failing with `invalid image reference` for Compose images that use more than one variable, `GET /api/v1/services/{uuid}/storages` returning 500 for services with file storages, and cloned services whose bind-mounted config files were created as directories. v4.7.9 fixes Compose services being attached to every top-level network. v4.7.5 fixes SFTP backup storages on an IPv6 address.
+
+### New API parameters on existing routes (v4.7.7)
+
+No new routes, only parameters (confirmed in the v4.7.10 OpenAPI):
+
+| Route | Parameter | Behavior |
+|---|---|---|
+| `DELETE /servers/{uuid}` | `remove_resources_from_server` (query, default `true`) | Only with `force=true`: also removes the containers, volumes and files of the resources from the server. Set `false` to delete the resources only from Coolify and leave them running on the server |
+| `DELETE /applications/{uuid}`, `/databases/{uuid}`, `/services/{uuid}` | `delete_backups` (query, default `false`) | Also deletes the storage backups (and, for databases and services, the database backups) on the server and on S3. When `false`, the files stay and Coolify no longer manages them |
+| `PATCH /servers/{uuid}` | `public_ipv4`, `public_ipv6` (body, nullable) | Public addresses that DNS checks and DNS records use instead of the server IP, for servers that Coolify reaches over a private network. Ignored for localhost; `null` removes them |
+
+`delete_backups` defaults to `false`, so deleting a resource no longer removes its backup files unless you ask. Decide this on purpose before deleting a database. `remove_resources_from_server` defaults to `true`: a `force=true` server delete still wipes the resources from the server unless you turn it off. The CLI v1.11.0 catalog has no flags for these parameters; use the REST API.
+
+### Operational checks after upgrading to v4.7.x
+
+1. Confirm the instance version, and that it includes v4.7.6 or later if it is internet-facing.
+2. Re-check API tokens used for cleanup automation: they need `delete` (v4.6.0+), and should not be `root`.
+3. Review public previews that relied on production-valued variables or `{{team.KEY}}`.
+4. For Compose apps with a variable in a volume host path, read the deployment log warning and the `Persistent Storage` entry before changing anything.
+5. In deploy scripts, treat `429` from start/restart as "queue full, retry later", and read the uuid the API returns instead of assuming a new deployment.
+6. For a new Pi-hole template on a public server, confirm DNS is bound to `127.0.0.1` unless you set `PIHOLE_DNS_BIND_ADDRESS`.
+
+---
+
 ## Recent Changes (v4.5.x)
 
 Highlights for operators, based on the [v4.5.0](https://github.com/coollabsio/coolify/releases/tag/v4.5.0) through [v4.5.3](https://github.com/coollabsio/coolify/releases/tag/v4.5.3) releases:
@@ -123,7 +173,7 @@ curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/mcp/enable"
 curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/mcp/disable"
 ```
 
-Create a team-scoped token and configure the MCP client with the instance URL plus `/mcp` and `Authorization: Bearer <token>`. Use `read` for inventory/inspection, add `read:sensitive` only for supported sensitive output, and add `deploy` for deploy/start/stop/restart/cancel actions. Avoid `root` for routine MCP use. Resource-management tools include inventory and discovery (`get_infrastructure_overview`, `search_resources`, `list_unhealthy_resources`), plus application, database, service, deployment, log, and lifecycle operations. Ask `coolify_help` or inspect MCP tool capabilities on the connected instance because available tools depend on version and token permissions. MCP responses do not return environment values or file contents; log summaries are limited and best-effort redacted.
+Create a team-scoped token and configure the MCP client with the instance URL plus `/mcp` and `Authorization: Bearer <token>`. Use `read` for inventory/inspection, add `read:sensitive` only for supported sensitive output, add `deploy` for deploy/start/stop/restart/cancel actions, and add `delete` only when the agent must delete things (v4.6.0+: `write` alone cannot delete through the API or MCP). Avoid `root` for routine MCP use. Resource-management tools include inventory and discovery (`get_infrastructure_overview`, `search_resources`, `list_unhealthy_resources`), plus application, database, service, deployment, log, and lifecycle operations. Ask `coolify_help` or inspect MCP tool capabilities on the connected instance because available tools depend on version and token permissions. MCP responses do not return environment values or file contents; log summaries are limited and best-effort redacted.
 
 The v4.5.0 release also notes that MCP API-token creation works while REST API access is disabled. This does not remove MCP's own instance/team enablement and IP-allow-list checks.
 
@@ -227,6 +277,8 @@ Pin a version on Windows with `$env:COOLIFY_VERSION='v1.11.0'` before `irm ... |
 **REST API:**
 - Base endpoint: `https://YOUR-HOST/api/v1` (always with `/api/v1`)
 - Header: `Authorization: Bearer YOUR_TOKEN`
+
+**Token abilities (least privilege):** `read`, `read:sensitive`, `deploy`, `write`, `delete`, `root` (higher levels include the lower ones). Since Coolify v4.6.0 every delete through the API or MCP needs `delete` (or `root`); `write` alone cannot delete. See **Recent Changes (v4.6.x – v4.7.x)**.
 
 ### Configuration with pipe in token
 
@@ -551,7 +603,7 @@ coolify app stop <uuid>
 # Restart application
 coolify app restart <uuid>
 
-# Delete application
+# Delete application (token needs the `delete` ability or `root` since Coolify v4.6.0)
 coolify app delete <uuid>
 coolify app delete <uuid> -f  # skip confirmation
 
@@ -1592,6 +1644,23 @@ curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/servers/{uuid}/resour
 curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/servers/{uuid}/registries"
 ```
 
+#### Deletes and public IPs (v4.7.7+; deletes also need the `delete` ability, v4.6.0+)
+
+```bash
+# Delete a resource but keep its backup files (default) — or remove them too
+curl -sS -X DELETE -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases/{uuid}?delete_backups=false"
+curl -sS -X DELETE -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases/{uuid}?delete_backups=true"   # also deletes backups on the server and S3 — irreversible
+
+# Delete a server and its resources from Coolify only, leaving them running on the server
+curl -sS -X DELETE -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/servers/{uuid}?force=true&remove_resources_from_server=false"
+
+# Public addresses used by DNS checks/records (null removes). 192.0.2.10 is a documentation address.
+curl -sS -X PATCH -H "Authorization: Bearer $COOLIFY_KEY" -H 'Content-Type: application/json' \
+  -d '{"public_ipv4":"192.0.2.10"}' "$COOLIFY/servers/{uuid}"
+```
+
+`force=true` deletes every resource whose main destination is on the server and needs the `deploy` permission. Confirm the UUIDs and the active context before running any of these.
+
 #### Hostinger provisioning and server transfer (v4.5.0+)
 
 ```bash
@@ -1795,6 +1864,7 @@ Affected endpoints: `/start`, `/stop`, `/restart`, `/enable`, `/disable`
 2. Check IP allowlist
 3. **Member role is read-only (v4.2.0+)** - promote to higher role for write access
 4. Regenerate token at Dashboard → Security → API Tokens
+5. **Delete fails with a token that can otherwise write (v4.6.0+)** - the token needs the `delete` ability (or `root`); `write` alone cannot delete. Edit the token's permissions or create a new token. Server deletes with `force` or `delete_from_provider` also need `deploy`.
 
 ### Error: 401 "Unauthenticated"
 
@@ -1953,6 +2023,12 @@ coolify app restart <uuid>
 
 ---
 
+## Pre-release and untagged upstream (not the default)
+
+Coolify **v4.8.0-rc.1** (published 2026-11-29) is a release candidate, and coolify-cli `main` has commits after v1.11.0 (metrics and traffic commands, `coolify.json` config commands, static folder deploy) that are **not tagged yet**. This skill keeps targeting the stable pins: Coolify v4.7.10 and coolify-cli v1.11.0. Do not suggest pre-release commands, endpoints or settings unless the user asks or runs that version, and confirm against the instance's OpenAPI and `coolify --help`. Details, including the v4.8.0-rc.1 breaking API response change, are in [references/pre-release.md](references/pre-release.md).
+
+---
+
 ## LLM / AI Agent Integration
 
 For AI agents using Coolify CLI (prefer the **v1.11.0** pin this skill targets):
@@ -1967,7 +2043,10 @@ For AI agents using Coolify CLI (prefer the **v1.11.0** pin this skill targets):
 - **CLI GitHub**: https://github.com/coollabsio/coolify-cli
 - **CLI Releases**: https://github.com/coollabsio/coolify-cli/releases
 - **CLI v1.11.0 tag**: https://github.com/coollabsio/coolify-cli/tree/v1.11.0 (`3738289a2a47050fa70007a571fbed00cb1c6d6e`)
-- **Coolify v4.5.3 OpenAPI schema**: https://raw.githubusercontent.com/coollabsio/coolify/v4.5.3/openapi.json
+- **Coolify v4.7.10 OpenAPI schema**: https://raw.githubusercontent.com/coollabsio/coolify/v4.7.10/openapi.json
+- **Coolify v4.6.0 release notes** (`delete` token ability): https://github.com/coollabsio/coolify/releases/tag/v4.6.0
+- **Coolify v4.7.10 release notes**: https://github.com/coollabsio/coolify/releases/tag/v4.7.10
+- **Pre-release notes (v4.8.0-rc.1, CLI main)**: [references/pre-release.md](references/pre-release.md)
 - **Coolify MCP docs**: https://coolify.io/docs/mcp/overview
 - **Coolify v4.4.0 release notes**: https://github.com/coollabsio/coolify/releases/tag/v4.4.0
 - **Coolify Releases**: https://github.com/coollabsio/coolify/releases
@@ -1978,6 +2057,14 @@ For AI agents using Coolify CLI (prefer the **v1.11.0** pin this skill targets):
 ---
 
 ## Changelog
+
+### v3.6 (2026-12-08)
+- Reviewed Coolify v4.6.0 and v4.7.4–v4.7.10; `coolify_version` metadata is now 4.7.10. CLI pin unchanged (v1.11.0, `3738289`, still the latest tag)
+- Documented the v4.6.0 breaking change: every API/MCP delete needs the `delete` ability (or `root`); `write` alone cannot delete. Added to authentication, MCP token guidance, 403 troubleshooting and the delete commands
+- Added security notes (v4.7.6 PHP-FPM loopback and nginx 403 rules, v4.7.7 SSO and public-preview variable hardening, v4.7.10 Pi-hole DNS bind, PR preview Git credentials and Laravel advisories)
+- Added behavior notes: preview runtime variables (v4.7.4), Compose volumes with variable host paths (v4.7.8), deploy/start/restart returning the already-queued deployment and `429` on a full queue (v4.7.10)
+- Added API parameters: `remove_resources_from_server`, `delete_backups`, `public_ipv4`/`public_ipv6` (no new routes since v4.7.3)
+- New `references/pre-release.md` for Coolify v4.8.0-rc.1 and the untagged coolify-cli `main` (metrics/traffic, `coolify.json`, static folder deploy), clearly marked as not the default path
 
 ### v3.5 (2026-11-12)
 - Updated reviewed Coolify version through v4.7.3; documented native image vulnerability scanning, prerequisites, cadence, deploy gates, and permissions

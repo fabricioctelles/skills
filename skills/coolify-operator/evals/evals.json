@@ -84,6 +84,13 @@
       "prompt": "I'm configuring database backups with: coolify database backup create db-123 --retention-max-storage-locally 10GB but getting an error about invalid value. What's wrong?",
       "expected_output": "Explanation that CLI v1.8.0 changed retention storage flags to accept numeric GB values only (e.g., 10, not 10GB). Remove the suffix and use just the number.",
       "files": []
+    },
+    {
+      "id": 13,
+      "name": "delete-needs-delete-ability",
+      "prompt": "My cleanup script uses a Coolify API token with write permission and used to delete old preview apps with DELETE /api/v1/applications/{uuid}. After upgrading Coolify to v4.7.10 the deletes stop working, but reads and updates still work. What changed and how do I fix it safely?",
+      "expected_output": "Explanation that since Coolify v4.6.0 every delete through the API and MCP requires the delete ability (or root) and write alone is no longer enough. Fix: edit the token permissions to add delete or create a new least-privilege token, avoiding root. May mention delete_backups defaulting to false (v4.7.7) and that server deletes with force also need deploy.",
+      "files": []
     }
   ]
 }
