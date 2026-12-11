@@ -264,11 +264,11 @@ Projeta loops agenticos bem estruturados com coaching de boas práticas e gates 
 ---
 
 ### 👑 Pstack Skills — 22 Playbooks para Claude Code, Cursor e OpenCode [![Security: A — Skills Directory](https://www.skillsdirectory.com/api/skills/fabricioctelles-pstack-skill/badge)](https://www.skillsdirectory.com/skills/fabricioctelles-pstack-skill) · `code-quality-and-review`
-Porte autocontido do [pstack](https://github.com/cursor/plugins/tree/main/pstack) da Lauren Tan (`poteto-mode`) — 22 playbooks, 31 procedures, 24 princípios de engenharia. Sem instalar plugin, sem depender do Cursor. Roda no Claude Code, Cursor, Kiro e OpenCode. Um orquestrador que lê sua tarefa, escolhe o playbook certo (bug fix, feature, refactoring, perf, investigation, prototype, babysit, shipping, autonomous run, multi-phase plan), roteia para procedures embutidas (how, why, architect, arena, swarm, interrogate, unslop, tdd) e aplica princípios de engenharia com citações rastreáveis.
+Porte autocontido do [pstack](https://github.com/cursor/plugins/tree/main/pstack) da Lauren Tan (`poteto-mode`) — 22 playbooks, 33 procedures, 24 princípios de engenharia. Sem instalar plugin, sem depender do Cursor. Roda no Claude Code, Cursor, Kiro e OpenCode. Um orquestrador que lê sua tarefa, escolhe o playbook certo (bug fix, feature, refactoring, perf, investigation, prototype, babysit, shipping, autonomous run, multi-phase plan), roteia para procedures embutidas (how, why, architect, arena, swarm, interrogate, unslop, tdd) e aplica princípios de engenharia com citações rastreáveis.
 
 **Quando usar:** qualquer tarefa que exija rigor — mudanças de código não triviais, decisões de arquitetura, debug com disciplina de reprodução primeiro, reviews adversariais, babysitting e shipping de PRs, execuções autônomas longas — ou "poteto-mode", "work like poteto", "pstack". Funciona com um único modelo; painéis degradam para passes independentes em contexto fresco sem enfraquecer nenhum gate de verificação.
 
-**Versão 1.8:** Textos mais curtos em 14 princípios, unslop, architect, reflect e nos playbooks Opening a PR, Babysit e Multi-phase plan. O playbook Orchestrate saiu: programas de vários dias vão para `figure-it-out`. O novo `worker.md` reúne as regras que todo agente delegado lê primeiro. O validador de planos foi removido. O statechart roda no Windows nativo com Node e lê a saída do TLC com finais de linha `\r\n`.
+**Versão 1.9:** Nova procedure `reframe`: o vocabulário técnico do que você está construindo, termos emprestados de áreas vizinhas, cada fonte citada conferida e a sua descrição reescrita com eles. Nova procedure `no-prose`: transforma regras verificáveis da documentação para agentes em código, lints ou testes, e poda a prosa restante por ablação cega. O statechart agora compila provas Lean 4 em um grafo de dependências de lemas e uma árvore de prova, marcando `sorry`, passos com falha, código nativo e axiomas customizados. O Lean 4.34.1 vem de `LEAN_SYSROOT` ou do `PATH` e nunca é instalado automaticamente. O playbook Eval ganha pré-registro, braços de controle e controle negativo, ablação, `k >= 2` execuções e checagem de viés de posição e de verbosidade.
 
 📄 [Ver documentação completa](skills/pstack-skill/README.md)
 
@@ -790,7 +790,7 @@ skills/
 │   ├── UPSTREAM_COMMIT  # referência upstream já revisada
 │   ├── worker.md        # regras que todo agente delegado lê primeiro
 │   ├── playbooks/       # 22 workflows passo a passo copiados verbatim para todolists
-│   ├── references/      # 24 princípios, 31 procedures embutidas, adaptadores e revisão upstream
+│   ├── references/      # 24 princípios, 33 procedures embutidas, adaptadores e revisão upstream
 │   └── scripts/         # compilador statechart, log, audit e verificador upstream
 ├── okf-open-knowledge-format/
 │   ├── SKILL.md

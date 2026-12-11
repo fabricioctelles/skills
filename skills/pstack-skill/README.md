@@ -2,7 +2,7 @@
 
 > Lauren Tan's rigorous engineering workflow — `poteto-mode` and the whole pstack stack — as **one self-contained skill**. No plugin marketplace, no Cursor required, no vendor lock-in. Drop the folder in any agent that reads skills.sh-format skills.
 
-**Version 1.8.** 22 playbooks, 31 procedures, and 24 engineering principles.
+**Version 1.9.** 22 playbooks, 33 procedures, and 24 engineering principles.
 
 Ported from [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan (@poteto)](https://x.com/poteto), informed by [open-pstack](https://github.com/ericlitman/open-pstack). MIT-licensed; all credit for the method is hers.
 
@@ -78,7 +78,7 @@ Every playbook is a file under `playbooks/`; the agent copies its steps verbatim
 
 > /pstack-skill how does the rate limiter work? do we have an n+1?
 
-Investigation, `how`, `why`, `recall` (rebuild recent context), `teach`, `blast-radius` (what could this small change break).
+Investigation, `how`, `why`, `recall` (rebuild recent context), `teach`, `blast-radius` (what could this small change break), `reframe` (learn the expert words for what you're building, borrowed from neighboring fields, every source checked).
 
 ### Build features the right way
 
@@ -112,7 +112,7 @@ Interrogate (adversarial review with findings proved by a run), Arena (N candida
 
 ### Agent tooling
 
-Authoring-a-skill, Eval (blind candidate testing), figure-it-out (designs a bespoke rigorous playbook when none fits), create/maintain verification skill (a scripted way to prove real app behavior, any platform), Worktree cleanup (disk reclaim, safety-gated).
+Authoring-a-skill, Eval (blind candidate testing with preregistered controls), no-prose (enforce agent-facing rules with code, prune the remaining prose by blinded ablation), figure-it-out (designs a bespoke rigorous playbook when none fits), create/maintain verification skill (a scripted way to prove real app behavior, any platform), Worktree cleanup (disk reclaim, safety-gated).
 
 ## Model roles
 
@@ -162,11 +162,11 @@ pstack-skill/
 │   ├── principles.md         ← full text of the 24 principles
 │   ├── bugbot-triage.md      ← skeptical triage of bot-review comments
 │   ├── harness/              ← per-harness name mappings (claude-code.md)
-│   └── skills/               ← 31 bundled procedures (how, arena, unslop, sharpen, statechart, create-formal-verification-skill...)
+│   └── skills/               ← 33 bundled procedures (how, arena, unslop, sharpen, reframe, no-prose, statechart, create-formal-verification-skill...)
 └── scripts/
     ├── check-upstream.sh     ← manual upstream update check
     ├── log.sh                ← decision-log helper (TSV, formula-safe)
-    ├── statechart/           ← TLA+ to Mermaid compiler (TypeScript, Node/Bun/Deno, TLC via Java, native Windows via Node)
+    ├── statechart/           ← TLA+ and Lean 4 to Mermaid compiler (TypeScript, Node/Bun/Deno, TLC via Java, Lean 4.34.1 via LEAN_SYSROOT or PATH, native Windows via Node)
     └── worktree-audit.sh     ← disk reclaim audit
 ```
 

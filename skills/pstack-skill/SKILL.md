@@ -14,8 +14,8 @@ description: >
   "pstack".
 metadata:
   author: Port of pstack by Lauren Tan (MIT) — cursor/plugins/pstack and ericlitman/open-pstack
-  version: "1.8"
-  date: 2026-11-20
+  version: "1.9"
+  date: 2026-12-11
   source: https://github.com/cursor/plugins/tree/main/pstack
 ---
 
@@ -31,10 +31,10 @@ Everything referenced here ships inside this skill:
 - `references/principles.md` — the full text of the 24 principles indexed below.
 - `references/bugbot-triage.md` — bot-review triage.
 - `worker.md` — rules every delegated agent reads first.
-- `references/skills/*.md` — bundled procedures named by bold lowercase words (`how`, `why`, `architect`, `arena`, `swarm`, `interrogate`, `unslop`, `no-comments`, `technical-writing`, `show-me-your-work`, `figure-it-out`, `tdd`, `blast-radius`, `recall`, `reflect`, `teach`, `bro`, `typescript-best-practices`, `create-verification-skill`, `maintain-verification-skill`, `create-formal-verification-skill`, `maintain-formal-verification-skill`, `statechart`, `in-your-own-words`, `sharpen`, `setup-pstack`, `benchmark-checklist`, `correct`, `ketchup`, `ketchup-video`, `poteto-help`). Read the file when a step routes to one.
+- `references/skills/*.md` — bundled procedures named by bold lowercase words (`how`, `why`, `architect`, `arena`, `swarm`, `interrogate`, `unslop`, `no-comments`, `technical-writing`, `show-me-your-work`, `figure-it-out`, `tdd`, `blast-radius`, `recall`, `reflect`, `teach`, `bro`, `typescript-best-practices`, `create-verification-skill`, `maintain-verification-skill`, `create-formal-verification-skill`, `maintain-formal-verification-skill`, `statechart`, `in-your-own-words`, `sharpen`, `reframe`, `setup-pstack`, `benchmark-checklist`, `correct`, `no-prose`, `ketchup`, `ketchup-video`, `poteto-help`). Read the file when a step routes to one.
 - `references/harness/*.md` — one tool, subagent, model, and path mapping per harness (`claude-code.md` today). When a step names a Cursor tool or path and you run in that harness, read its file once per session and map names with it.
 - `scripts/log.sh` — decision-log helper. `scripts/worktree-audit.sh` — disk reclaim audit.
-- `scripts/statechart/statechart` executa o compilador TypeScript da procedure **statechart**. Checa TLA+ com TLC e gera Mermaid e caminhos mínimos. O launcher POSIX escolhe Node, Bun ou Deno compatível; no Windows nativo, rode `statechart.ts` com Node. TLC e Java vêm de `TLA2TOOLS` e `JAVA`, sem instalação automática.
+- `scripts/statechart/statechart` executa o compilador TypeScript da procedure **statechart**. Checa TLA+ com TLC e gera Mermaid e caminhos mínimos; também compila provas Lean 4 `v4.34.1` em grafo de lemas e árvore de prova, com Lean e Lake vindos de `LEAN_SYSROOT` ou do `PATH`. O launcher POSIX escolhe Node, Bun ou Deno compatível; no Windows nativo, rode `statechart.ts` com Node. TLC e Java vêm de `TLA2TOOLS` e `JAVA`. Nada é instalado automaticamente.
 - `scripts/check-upstream.sh` consulta manualmente mudanças em `cursor/plugins/pstack` e gera um prompt de revisão para avaliar adaptações; `UPSTREAM_COMMIT` guarda o último SHA revisado.
 
 Degradation contract: every feature works without plugins, cloud agents, or multiple models. Multi-model panels become sequential independent passes on fresh context; remote workers become local background subagents in their own worktrees; transcript mining becomes git history plus the decision trail. Never skip a verification gate because infrastructure is missing — downgrade its execution, not its rigor.

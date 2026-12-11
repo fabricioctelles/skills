@@ -1,6 +1,6 @@
 # Statechart
 
-Cheque com TLC um modelo TLA+ de um sistema que muda de estado e desenhe o resultado como um statechart Mermaid. O relatório mostra o caminho mais curto até cada regra de estado quebrada. Para propriedades temporais, mostra o contraexemplo do TLC, que pode conter um ciclo.
+Cheque com TLC um modelo TLA+ de um sistema que muda de estado e desenhe o resultado como um statechart Mermaid. O relatório mostra o caminho mais curto até cada regra de estado quebrada. Para propriedades temporais, mostra o contraexemplo do TLC, que pode conter um ciclo. Também elabora uma prova Lean 4 e desenha o grafo de lemas e a árvore de prova, marcando lacunas (`sorry`), passos com falha, código nativo e axiomas customizados.
 
 Escreva os estados e as transições nas palavras da pessoa que lê o gráfico. Essa pessoa decide se o comportamento está correto.
 
@@ -21,6 +21,8 @@ Instale TLC e Java separadamente. Defina `TLA2TOOLS` como o caminho do `tla2tool
 O comando só publica arquivos em uma pasta nova ou vazia. O padrão é `SPEC-chart`; prefira um novo `--out` em cada execução. As saídas são `report.md`, `chart.mmd`, `tlc.out` e, quando necessário, `tlc-REGRA.out`. O status é `0` quando todas as regras passam, `1` quando uma regra quebra e `2` quando não foi possível checar. SIGINT e SIGTERM retornam `130` e `143`. Erros e interrupções não publicam saídas parciais.
 
 `--view` importa e executa um módulo JavaScript ou TypeScript com as permissões do runtime. Leia esse módulo antes de executá-lo e use somente código confiável. A view não é uma configuração isolada nem uma sandbox. O launcher Deno concede leitura, escrita, execução de subprocessos e acesso a variáveis de ambiente.
+
+O primeiro argumento posicional escolhe o modo. Um arquivo `.lean` seguido do nome do teorema ativa o modo [Lean 4](#provas-lean-4); qualquer outro arquivo é tratado como TLA+. `--config` vale só para TLA+ e `--tactics` só para Lean; usar um no modo errado sai com `2`.
 
 O compilador substitui os comandos antigos `from-spec` e `from-chart`. Não existe conversão automática de Mermaid para TLA+ neste fluxo. Para começar de um gráfico, escreva o modelo que representa o comportamento acordado e cheque-o com o mesmo comando.
 
@@ -74,6 +76,55 @@ Se ainda houver setas demais, `step()` pode retornar `null` para ocultar transi�
 - O comando checa as regras com o arquivo de configuração como escrito e um worker. Quando uma regra quebra, remove essa regra e roda TLC de novo até nenhuma quebrar. Depois da primeira quebra, cada execução para em 100.000 estados distintos. Um limite ou erro deixa as regras pendentes em “Rules not checked”. Não trate uma regra não checada como aprovada. Para checá-la, remova as regras quebradas da configuração ou reduza o modelo. O módulo que limita estados pode alterar a ordem de variáveis do TLC e produzir um contraexemplo temporal diferente.
 - `tlc.out` contém a saída da checagem com a configuração original. Quando uma regra quebra fora do gráfico ou uma propriedade temporal quebra, `tlc-REGRA.out` preserva o contraexemplo correspondente. Com `-XX:+UseParallelGC`, o TLC puro pode repetir o primeiro aviso; `tlc.out` o mostra uma vez, conforme o protocolo que o comando lê.
 
+## Provas Lean 4
+
+Rode contra um arquivo `.lean` fixado em Lean `v4.34.1`, ou um `.lean` avulso sem `lean-toolchain`:
+
+```sh
+LEAN_SYSROOT=/caminho/absoluto/lean-4.34.1 \
+  <pstack-skill>/scripts/statechart/statechart ARQUIVO.lean TEOREMA \
+  [--view ARQUIVO] [--tactics] [--out PASTA]
+```
+
+- `TEOREMA` aceita o nome completo da declaração ou um sufixo pontuado único em `ARQUIVO.lean`. Declarações `unsafe` e definições que não são teoremas saem com `2`.
+- Aponte `--out` para uma pasta temporária fora do repositório. Sem `--out`, a saída vai para `<teorema-curto>-proof` ao lado de `ARQUIVO.lean`.
+- `--view ARQUIVO` aplica um módulo de rótulos em linguagem simples a `lemmas.mmd` e `proof.mmd`. `--tactics` mostra as linhas de tática Lean dentro das caixas de `proof.mmd`.
+- O comando procura `LEAN_SYSROOT` (com `bin/lean` e `bin/lake`) e depois `lean` e `lake` no `PATH`, a partir da raiz do pacote. Todo binário encontrado precisa reportar `v4.34.1`; outro pin ou versão sai com `2`. Este porte não instala Lean: o fallback upstream que baixa o release oficial com `mise install` foi removido. Instale Lean `v4.34.1` separadamente, por exemplo com elan, e confira os SHA-256 oficiais listados em `scripts/statechart/lean/toolchain.ts`.
+- Em pacote Lake, o comando roda `lake setup-file` no próprio pacote. Isso grava `.lake/` (ignorado pelo git) e pode criar `lake-manifest.json`. Copie o pacote para uma pasta temporária antes, para `.lake/` ficar fora do seu checkout.
+- Elaborar Lean executa código do pacote: `lakefile`, macros, `#eval` e `initialize`. Rode somente em arquivos e pacotes confiáveis, como faria com `lake build`. `STATECHART_LEAN_REPLAY` e `STATECHART_LEAN_EXTRACT_CMD` são ganchos de teste; a segunda executa o script indicado com o runtime atual. Não as defina fora dos testes.
+
+Uma execução elabora `ARQUIVO.lean` uma vez e grava até quatro arquivos em `--out`:
+
+- `lemmas.mmd` desenha as dependências do teorema como `flowchart TD`, com até 60 nós. Cada lema mostra o resumo da docstring, cortado em limite de palavra ou oração, acima do nome curto, e a legenda diz `Arrows mean uses`. Arestas sólidas atravessam só auxiliares do compilador. Arestas pontilhadas `via def` atravessam definições, opaques ou indutivos do usuário. Arestas grossas traçam os caminhos mais curtos sem prova.
+- `proof.mmd` desenha a árvore de prova como `flowchart TD` quando o teorema tem passos de tática, com até 40 blocos. As caixas omitem preâmbulos de tipos e binders, removem prefixos repetidos como `mp.` e traduzem as tags de caso padrão (`mp`, `mpr`, `inl`, `inr`, `zero`, `succ`, `nil`, `cons`, `true`, `false`) para linguagem simples. Sem `--tactics`, mostram afirmações, hipóteses novas, lemas usados e o resultado: `Proven`, `Unproven gap (sorry)`, `Failing step`, `Open goal` ou `Depends on unproven gap`.
+- `report.md` traz o veredito da auditoria, os caminhos mais curtos sem prova, a lista completa de axiomas, hipóteses, objetivos e scripts de tática sem corte por bloco, os enunciados dos lemas e os diagnósticos Lean do teorema-alvo.
+- `facts.json` guarda o JSON `format: 1` gerado por `scripts/statechart/lean/Extract.lean`.
+
+### View Lean 4
+
+Coloque títulos, resumos, nomes de grupo e descrições de ramos em linguagem simples num módulo passado por `--view`:
+
+- `title` é uma string ou `{ lemmas?: string, proof?: string }`.
+- `lemma(info)` retorna uma string, `{ label, group?, hide? }`, `null` para ocultar um lema de apoio limpo, ou `undefined`.
+- `group(info)` retorna um título de subgrafo no lugar do nome do módulo, `null` ou `undefined`.
+- `branch(info)` retorna uma string ou `{ label, detail? }` para um nó da árvore de prova. `info` traz `id` estáveis como `"root"` e `"root.0"`, além de `goal`, `newHyps`, `tactics`, `lemmas`, `status`, `caseTag`, `rawCaseTag`, `depth`, `isRoot`, `isLeaf` e `times`. Quando `times > 1` junta ramos com objetivos diferentes, `info.goal` é `""` e `info.newHyps` fica vazio.
+- `caseLabel(tag, info)` retorna o rótulo da aresta de um ramo de divisão, ou `undefined`.
+
+O compilador impõe três regras de solidez:
+
+- A view nunca oculta o teorema-alvo, nós com `sorry` ou passo com falha, axiomas customizados, computação nativa nem lemas que dependem de lacuna sem prova ou de axioma. Tentar ocultar um deles sai com `2`.
+- A view nunca muda classes de confiança nem pinta de verde um ramo sem prova. Classes de status, formas vermelhas ou âmbar, arestas grossas e selos de confiança vêm sempre dos fatos do Lean.
+- Ao ocultar um lema de apoio limpo, o compilador liga as dependências transitivas por cima dele, preserva todos os axiomas para que `checkAxioms` continue igual a `Lean.collectAxioms` e registra a quantidade oculta na legenda e em `report.md`.
+
+### Status Lean 4
+
+- `0`: prova fechada que usa no máximo `propext`, `Classical.choice` e `Quot.sound`.
+- `1`: achado de auditoria, como `sorry`, passo com falha no teorema-alvo, objetivo aberto, código nativo não checado (`native_decide`, `Lean.ofReduceBool`) ou axioma customizado.
+- `2`: argumentos inválidos, export de `--view` inválido ou violação de solidez, pin Lean não suportado, arquivo com cabeçalho `module`, teorema ausente ou ambíguo, ou falha dos invariantes `checkAxioms` ou `checkTree`.
+- `130` ou `143`: `SIGINT` ou `SIGTERM` interrompeu a execução, matou o grupo do worker e nada foi gravado.
+
+O gráfico Lean explica a prova. Não substitui um build isolado nem um gate de verificação de axiomas.
+
 ## Mostrar e entregar
 
 Mostre `chart.mmd` em um bloco `mermaid`. O limite do gráfico completo é de 500 estados contados pelo TLC na configuração original. Acima disso, o gráfico mostra somente caminhos de regras quebradas. Se nenhuma regra quebra, não há `chart.mmd`. O relatório ainda contém a contagem e os caminhos encontrados. Reduza o modelo para visualizar o grafo completo.
@@ -84,6 +135,8 @@ Entregue o gráfico e seu Mermaid a quem precisa decidir. Para cada bug, informe
 
 Quando o modelo descreve código, reproduza cada caminho no código real, por teste ou execução ao vivo, com um passo por ação do modelo. Se o bug não ocorrer, assuma que o modelo está errado até demonstrar o contrário. Corrija o modelo, não a regra.
 
+Para Lean 4, mostre primeiro `lemmas.mmd` e ofereça `proof.mmd` como detalhamento opcional, em blocos `mermaid`. Liste cada caminho sem prova e o veredito de `report.md`, e informe os lemas de apoio ocultados pela view. Dê o comando de reprodução com um novo `--out`.
+
 ## Validar o compilador
 
-Para executar os testes Node, instale explicitamente as dependências de desenvolvimento de `scripts/statechart/package.json` com `npm install --ignore-scripts`. Depois execute `npm test` nessa pasta. Os testes que precisam de TLC são pulados quando `TLA2TOOLS` não está definido. Os testes de renderização instalam Pele, Mermaid e jsdom em um cache fora do repositório somente quando `PSTACK_RENDER_TESTS=1`; essa opção exige rede no primeiro uso. Sem ela, `npm test` não instala renderers. O teste do tema CSS continua local.
+Para executar os testes Node, instale explicitamente as dependências de desenvolvimento de `scripts/statechart/package.json` com `npm install --ignore-scripts`. Depois execute `npm test` nessa pasta. Os testes que precisam de TLC são pulados quando `TLA2TOOLS` não está definido. Os testes de renderização instalam Pele, Mermaid e jsdom em um cache fora do repositório somente quando `PSTACK_RENDER_TESTS=1`; essa opção exige rede no primeiro uso. Sem ela, `npm test` não instala renderers. O teste do tema CSS continua local. `test/lean-render.test.ts` segue a mesma regra. Os testes Lean ao vivo de `test/lean-live.test.ts` só rodam com `LEAN_SYSROOT` apontando para um toolchain `v4.34.1`; os demais testes Lean usam o corpus de `test/lean-corpus/` e não precisam de Lean.

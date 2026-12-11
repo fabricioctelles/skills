@@ -25,6 +25,7 @@ The default answer is poteto-mode, which runs most of the others when its steps 
 | Do any non-trivial task with rigor | poteto-mode |
 | Check that the agent understood their goal and the problem before it starts | in-your-own-words |
 | Get a prompt rewritten deeper, not bigger, before sending it: what a top professional would add, their raw material and methods, and an outside check. It returns the prompt and doesn't do the task | sharpen |
+| Learn the expert words for what they're building, including words borrowed from neighboring fields, with every cited source checked, and get their description rewritten with them | reframe |
 | Know how code works now, or where new code should live | how |
 | Know why code is shaped this way, or where a number came from | why |
 | Understand a change or subsystem, explained plainly | teach |
@@ -46,7 +47,7 @@ The default answer is poteto-mode, which runs most of the others when its steps 
 | Bring a verification skill and its feature map back in line with the app | maintain-verification-skill |
 | Formally verify a race, invariant, or other property that tests rarely reach | create-formal-verification-skill |
 | Bring a formal verification back in line after the code it covers changed, and learn whether a failure is drift or a bug | maintain-formal-verification-skill |
-| Mostrar o comportamento ao usuário num diagrama Mermaid gerado de TLA+, com o caminho mais curto até cada estado que viola uma regra | statechart |
+| Mostrar um modelo TLA+ ou uma prova Lean 4 como gráficos Mermaid, com o caminho mais curto até cada regra quebrada ou lacuna sem prova | statechart |
 | Vet a performance number before reporting or acting on it | benchmark-checklist |
 | Run a large or cross-cutting change, or one to review after stepping away | figure-it-out |
 | Keep a decision log during a run, and review it afterward | show-me-your-work |
@@ -54,6 +55,7 @@ The default answer is poteto-mode, which runs most of the others when its steps 
 | Turn their own working habits into a personal mode skill | automate-me |
 | Turn what a finished task taught into skill edits | reflect |
 | Stop agents from repeating the same mistakes in this repo | correct |
+| Audit agent-facing prose, replace enforceable rules with code and checks, and prune the rest by blinded ablation | no-prose |
 | Find their way around pstack | poteto-help |
 
 Close calls:
@@ -64,6 +66,7 @@ Close calls:
 - `interrogate` reviews the diff. `blast-radius` looks for breakage outside the diff and proves the one fact that makes the change safe.
 - `recall` rebuilds context across recent chats. `ketchup` covers only this chat since the user's last message. Resuming one specific chat or branch is the Session pickup playbook.
 - `figure-it-out` designs one rigorous run, including a program that spans days and many PRs. The Autonomous run playbook drives one task to a finish condition.
+- `correct` starts from recurring agent mistakes and encodes fixes. `no-prose` audits existing docs, rules, and skills top-down and deletes prose that fails blinded ablation.
 
 ## Playbooks and principles
 
