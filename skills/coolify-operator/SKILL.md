@@ -1,10 +1,10 @@
 ---
 name: coolify-operator
-description: Master Coolify operator for self-hosted deployment platform. Use when the user mentions 'coolify', 'deploy on coolify', 'list/restart/redeploy applications', 'view coolify logs', 'coolify API/CLI', 'manage coolify servers/databases/apps', or 'coolify context'. Automates deployments and management via REST API or official CLI.
+description: Master Coolify operator for self-hosted deployment platform. Use when the user mentions 'coolify', 'deploy on coolify', 'list/restart/redeploy applications', 'view coolify logs', 'check coolify vulnerabilities/image scan', 'coolify API/CLI', 'manage coolify servers/databases/apps', or 'coolify context'. Automates deployments and management via REST API or official CLI.
 metadata:
   author: ft.ia.br
-  version: "3.6"
-  date: 2026-12-08
+  version: "3.7"
+  date: 2026-12-16
   license: MIT
   category: ci-cd-and-deployment
   coolify_cli_version: "1.11.0"
@@ -346,6 +346,14 @@ curl -sS -H "Authorization: Bearer $COOLIFY_KEY" \
 ```
 
 `PATCH /servers/{uuid}/image-scanning` supports `is_image_scan_enabled`, `image_scan_memory_mb` (`1024`, `2048`, `4096`, `8192`), `image_scan_syft_timeout`, `image_scan_grype_timeout`, and `image_scan_cpus` in current v4.7.3. Confirm allowed values in that instance's OpenAPI before setting limits. `PATCH /applications/{uuid}` supports the per-app `is_image_scan_enabled` toggle; `PATCH /team` supports `scan_images_on_new_servers`. The API exposes reading results and changing server/app/team settings, but the documented endpoints do not expose a manual “scan now” action, finding ignore management, or deploy-rule management; use UI/MCP for those unless the instance's OpenAPI adds routes.
+
+#### Response shape (`GET /applications/{app_uuid}/vulnerabilities`, verified on v4.7.11)
+
+- `security`: `{ status: "ok", label: "No action needed", problem_count: 0, critical_count, high_count, medium_count, exploited_count, checked_at }`
+- `images[]`: `[{ scan_uuid, image_ref: "{app_uuid}:{commit_sha}", scan_status: "completed", scanned_at, security_status }]`
+- `findings[]` and `pagination` (`page`, `per_page`, `total`)
+
+Always query `/{applications|databases|services}/{uuid}/vulnerabilities` or `/vulnerabilities` — routes such as `/security/applications/{uuid}`, `/applications/{uuid}/security`, or `/security/scans` return `404`. When scanning is enabled on the server, a new deploy logs `Image scan: passed.` and updates `images[].image_ref` as soon as the deployment status reaches `finished`.
 
 ### API-only workflow, no CLI subcommands
 
@@ -1603,6 +1611,9 @@ curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/applications/
 
 # Restart
 curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/applications/{uuid}/restart"
+
+# Vulnerabilities (v4.7.0+)
+curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/applications/{uuid}/vulnerabilities"
 ```
 
 ### Databases (API)
@@ -1612,6 +1623,7 @@ curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases"
 curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases/{uuid}/start"
 curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases/{uuid}/stop"
 curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases/{uuid}/restart"
+curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases/{uuid}/vulnerabilities"
 ```
 
 ### Services (API)
@@ -1619,6 +1631,7 @@ curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/databases/{uu
 ```bash
 curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/services/{uuid}/restart"
 curl -sS -X POST -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/services/{uuid}/restart?latest=true"
+curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/services/{uuid}/vulnerabilities"
 ```
 
 ### Deployments (API)
@@ -1642,6 +1655,9 @@ curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/servers/{uuid}/resour
 
 # Registry logins (v4.4.0+)
 curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/servers/{uuid}/registries"
+
+# Image scanning config (v4.7.0+, admin/owner)
+curl -sS -H "Authorization: Bearer $COOLIFY_KEY" "$COOLIFY/servers/{uuid}/image-scanning"
 ```
 
 #### Deletes and public IPs (v4.7.7+; deletes also need the `delete` ability, v4.6.0+)
@@ -2057,6 +2073,12 @@ For AI agents using Coolify CLI (prefer the **v1.11.0** pin this skill targets):
 ---
 
 ## Changelog
+
+### v3.7 (2026-12-16)
+- Added `check coolify vulnerabilities/image scan` trigger to the frontmatter description for more reliable activation
+- Documented the `GET /applications/{app_uuid}/vulnerabilities` response shape verified on Coolify v4.7.11 (`security.status`, `security.label`, `security.problem_count`, `images[].scan_uuid`, `images[].image_ref`, `findings`) and warned that `/security/applications/...` and `/security/scans` return `404`
+- Co-located `vulnerabilities` and `image-scanning` endpoints directly under `## REST API Operations` (`Applications`, `Databases`, `Services`, `Servers`)
+- Added eval #14 (`check-app-vulnerabilities-api`) in `evals/evals.json`
 
 ### v3.6 (2026-12-08)
 - Reviewed Coolify v4.6.0 and v4.7.4–v4.7.10; `coolify_version` metadata is now 4.7.10. CLI pin unchanged (v1.11.0, `3738289`, still the latest tag)

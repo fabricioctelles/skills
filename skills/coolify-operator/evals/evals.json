@@ -91,6 +91,13 @@
       "prompt": "My cleanup script uses a Coolify API token with write permission and used to delete old preview apps with DELETE /api/v1/applications/{uuid}. After upgrading Coolify to v4.7.10 the deletes stop working, but reads and updates still work. What changed and how do I fix it safely?",
       "expected_output": "Explanation that since Coolify v4.6.0 every delete through the API and MCP requires the delete ability (or root) and write alone is no longer enough. Fix: edit the token permissions to add delete or create a new least-privilege token, avoiding root. May mention delete_backups defaulting to false (v4.7.7) and that server deletes with force also need deploy.",
       "files": []
+    },
+    {
+      "id": 14,
+      "name": "check-app-vulnerabilities-api",
+      "prompt": "I just deployed an updated Docker image for application uuid 'app-123' on Coolify and want to verify via API that the image security scan is clean ('No action needed'). Which endpoint should I call and which response fields confirm it?",
+      "expected_output": "Calls GET /api/v1/applications/app-123/vulnerabilities (noting no CLI subcommand exists and avoiding nonexistent /security/... routes which 404), then checks security.status == 'ok', security.label == 'No action needed', security.problem_count == 0, findings == [], and images[].image_ref matching the deployed commit SHA.",
+      "files": []
     }
   ]
 }
