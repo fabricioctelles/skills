@@ -160,6 +160,11 @@ Master operator for Coolify — the self-hosted open-source deployment platform 
 - **Infrastructure**: destinations, cloud tokens (Hetzner/DO/Vultr/Hostinger), private keys, tags, Docker registry logins, server roles
 - **Restore & governance**: database import (file, upload, S3, server path), team audit log, Doppler/Infisical/Vault secret managers
 
+**New in v3.8 (Dec 18, 2026):**
+- Pinned to coolify-cli v1.12.0 and reviewed Coolify through v4.7.12
+- Documented the tagged v1.12.0 CLI commands (metrics/traffic, `coolify.json` config as code, static folder deploy, CI OIDC trusted publishing), marked as needing Coolify v4.8.0-rc endpoints (not in v4.7.12)
+- Added v4.7.11 security notes (access checks, hidden secrets and locked values, `deploy` ability for some API changes, `Restart` rollback fix) and the v4.7.12 critical dependency CVEs; `references/pre-release.md` now covers Coolify v4.8.0-rc.2
+
 **New in v3.6 (Dec 8, 2026):**
 - Reviewed Coolify v4.6.0 and v4.7.4–v4.7.10 (CLI pin unchanged: coolify-cli v1.11.0, still the latest tag)
 - Documented that every API/MCP delete needs the token ability `delete` (or `root`) since v4.6.0; `write` alone cannot delete
@@ -760,8 +765,8 @@ skills/
 │   └── references/  # API reference, troubleshooting guide
 ├── coolify-operator/
 │   ├── SKILL.md
-│   ├── references/  # pre-release notes (Coolify v4.8 RC, CLI main)
-│   └── evals/    # 13 test scenarios
+│   ├── references/  # pre-release notes (Coolify v4.8 RC)
+│   └── evals/    # 15 test scenarios
 ├── astro-sites-manager/
 │   ├── SKILL.md
 │   └── references/  # Astro v7 migration, routing, deploy targets

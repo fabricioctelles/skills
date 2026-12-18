@@ -3,26 +3,36 @@ name: coolify-operator
 description: Master Coolify operator for self-hosted deployment platform. Use when the user mentions 'coolify', 'deploy on coolify', 'list/restart/redeploy applications', 'view coolify logs', 'check coolify vulnerabilities/image scan', 'coolify API/CLI', 'manage coolify servers/databases/apps', or 'coolify context'. Automates deployments and management via REST API or official CLI.
 metadata:
   author: ft.ia.br
-  version: "3.7"
-  date: 2026-12-16
+  version: "3.8"
+  date: 2026-12-18
   license: MIT
   category: ci-cd-and-deployment
-  coolify_cli_version: "1.11.0"
-  coolify_version: "4.7.10"
-  upstream_commit: "3738289a2a47050fa70007a571fbed00cb1c6d6e"
+  coolify_cli_version: "1.12.0"
+  coolify_version: "4.7.12"
+  upstream_commit: "27ec179575dbe1c68385ed0bd3c2596008316d58"
 ---
 
 # Coolify Operator
 
 Skill for operating Coolify instances through the **official CLI** or **REST API**. Coolify is a self-hosted open-source platform alternative to Heroku/Vercel/Netlify for deploying applications, databases, and services.
 
-**Pinned upstream:** coolify-cli **v1.11.0** (`3738289a2a47050fa70007a571fbed00cb1c6d6e`) — Coolify v4 surface. Prefer command forms from `llms.txt` / `llms-full.txt` on that tag.
+**Pinned upstream:** coolify-cli **v1.12.0** (`27ec179575dbe1c68385ed0bd3c2596008316d58`) — Coolify v4 surface. Prefer command forms from `llms.txt` / `llms-full.txt` on that tag.
 
-**Release notes reviewed:** Coolify v4.6.0 and v4.7.4–v4.7.10 (up to v4.7.10, 2026-11-28, the latest stable release at review time), on top of the earlier reviews through v4.7.3. This records upstream changes; it does not assert that every homelab instance has been upgraded. The v4.8.0-rc.1 pre-release and the untagged coolify-cli `main` are covered only in [references/pre-release.md](references/pre-release.md), never as the default path.
+**Release notes reviewed:** Coolify v4.6.0 and v4.7.4–v4.7.12 (up to v4.7.12, 2026-12-17, the latest stable release at review time), on top of the earlier reviews through v4.7.3. This records upstream changes; it does not assert that every instance has been upgraded. The v4.8.0-rc.2 pre-release is covered only in [references/pre-release.md](references/pre-release.md), never as the default path. coolify-cli `main` is the same commit as v1.12.0, so there are no untagged CLI commits.
 
-### CLI v1.11.0 / Current CLI Coverage
+### CLI v1.12.0 / Current CLI Coverage
 
-The pinned CLI v1.11.0 and the current upstream `main` command catalog do not document commands for image vulnerability scanning. Use the REST API documented below (or the Coolify UI); do not assume a `coolify vulnerability` or `coolify image-scanning` command exists. Recheck the CLI catalog when upgrading the CLI pin.
+The pinned CLI v1.12.0 command catalog (`llms-full.txt` on that tag, which is also `main`) does not document commands for image vulnerability scanning. Use the REST API documented below (or the Coolify UI); do not assume a `coolify vulnerability` or `coolify image-scanning` command exists. Recheck the CLI catalog when upgrading the CLI pin.
+
+### CLI v1.12.0 Highlights
+
+Released 2026-12-14 ([release notes](https://github.com/coollabsio/coolify-cli/releases/tag/v1.12.0)). **Server requirement:** the new commands call Coolify endpoints that are **not in stable v4.7.12**. Comparing the official OpenAPI specs, the metrics, traffic, `coolify.json` and static archive routes first appear in **v4.8.0-rc.1**, and `POST /api/v1/auth/oidc/token` (trusted publishing) first appears in **v4.8.0-rc.2**. On Coolify v4.7.x, expect these commands to fail. See **CLI v1.12.0 Commands That Need Coolify v4.8.0-rc** below for the exact forms.
+
+- **New:** metrics and traffic — `coolify server metrics <server_uuid>`, `coolify app metrics <uuid>`, `coolify database metrics <uuid>`, `coolify app traffic <uuid>`, `coolify service traffic <uuid>` (Coolify v4.8.0-rc.1+)
+- **New:** `coolify.json` config as code — `coolify config export|plan|apply|approve|release|retry|suspend|resume|revisions` and `coolify config link create|get|update|delete` (Coolify v4.8.0-rc.1+). `coolify config` with no subcommand still prints the CLI config file path
+- **New:** `coolify deploy [folder]` packs a local folder and deploys it as a static site (Coolify v4.8.0-rc.1+). The existing subcommands keep their forms: `coolify deploy uuid|name|batch|list|get|cancel`
+- **New:** CI OIDC trusted publishing — when no `--token` and no context token is set, the CLI exchanges the CI job's OIDC ID token for a short-lived API token (Coolify v4.8.0-rc.2+)
+- Also parses the plain-array responses of audit events and backup executions used by the v4.8.0-rc API
 
 ### CLI v1.11.0 Highlights
 
@@ -92,14 +102,21 @@ Since v4.6.0, **every delete through the REST API and the MCP server requires a 
 - **v4.7.6** (marked "update immediately" in the release notes): fixes critical CVEs in dependencies of the Coolify image (PHP, nginx and Node.js upstream, not in Coolify itself). It binds PHP-FPM in the `coolify` container to the loopback interface, and uses the nginx defaults of the `serversideup/php` image: PHP-FPM runs only existing PHP scripts outside `/storage`, responses carry `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`, and requests for dotfiles and for backup, config, log, SQL and shell files return `403`.
 - **v4.7.7:** hardens the first SSO sign-in of accounts that a team invitation created (an instance admin can run `php artisan user:allow-sso-link <email>` when email is not set up). It also keeps preview variables out of **public** previews when their value only resolves to the production value, such as `{{team.KEY}}`. A public preview that used such a variable no longer gets it after the upgrade, so give the preview variable its own value. It also hardens input validation for preview deployments (a preview Docker tag must be a valid image tag, and a preview pull request URL must use http or https).
 - **v4.7.10:** binds the DNS ports of the `Pi-hole` service template to `127.0.0.1` by default, so a new Pi-hole on a public server is not an open DNS resolver (set `PIHOLE_DNS_BIND_ADDRESS` to a LAN or VPN address to serve a network). It limits the Git credentials of pull request preview deployments to the application's repository, and updates Laravel (GHSA-8h64-cpq2-9h2g, GHSA-c25c-x5r7-2v5m), `serversideup/php`, nginx and cloudflared.
-- If you stay on an older 4.7 patch, upgrade at least to v4.7.10 and confirm the instance version first; the `coolify_version` metadata tracks reviewed release notes, not the state of each instance.
+- **v4.7.11** (2026-12-14, large security release): tightens access checks on each page action and API route, also after a team switch, a lower role, or a removal from a team. It hides secrets and locked values in API responses, the generated Docker Compose file, deployment and backup logs, and emails, so scripts must not expect those values back from the API. It tightens preview deployments of fork pull requests, and it adds a `Weak key` warning for RSA keys under 3072 bits and DSA keys, with `Rotate key` to a new Ed25519 key.
+- **v4.7.12** (2026-12-17, current stable; marked "Update immediately"): fixes multiple critical CVEs in dependencies of the Coolify image — PHP (`8.4.28` → `8.4.29`), nginx (`1.31.10` → `1.31.11`), Node.js (`24.22.3` → `24.24.0`) and Symfony components — plus the bundled DOMPurify (`3.5.1`). The release notes say these vulnerabilities are in PHP, nginx, Node.js and other upstream dependencies, not in Coolify itself.
+- If you stay on an older 4.7 patch, upgrade to v4.7.12 (at least past v4.7.6 and v4.7.11) and confirm the instance version first; the `coolify_version` metadata tracks reviewed release notes, not the state of each instance.
 
 ### Behavior changes
 
 - **Preview runtime variables (v4.7.4):** a preview gets the production runtime variables again when the variable has no preview variable, **except when `PR deployment access` is public**. The deployment log lists each variable that a preview does not get. Combined with the v4.7.7 change above, a public preview never receives production values; set preview-specific values instead.
 - **Compose volumes with a variable host path (v4.7.8):** after the upgrade to v4.7.7, a short-syntax Compose volume such as `${DATA}/config:/config` whose variable has a host path value could mount an empty host folder instead of the existing Docker volume. v4.7.8 keeps a volume that the resource had before while its entry exists in `Persistent Storage`, and the deployment log shows a warning. To use the host path instead, copy the data and delete the entry. Check this before upgrading a resource that uses such a variable.
 - **Deployment responses (v4.7.10):** the deploy, start and restart endpoints return the uuid of the deployment that is **already queued or in progress**. Before, `POST /api/v1/deploy` could return a `deployment_uuid` that did not exist when the commit was already queued, so `GET /api/v1/deployments/{uuid}` answered 404. **Start and restart answer `429` when the deployment queue is full**; wait and retry later instead of looping.
-- **Other fixes worth knowing:** v4.7.10 fixes the image scan failing with `invalid image reference` for Compose images that use more than one variable, `GET /api/v1/services/{uuid}/storages` returning 500 for services with file storages, and cloned services whose bind-mounted config files were created as directories. v4.7.9 fixes Compose services being attached to every top-level network. v4.7.5 fixes SFTP backup storages on an IPv6 address.
+- **`Restart` and rollbacks (v4.7.11):** before v4.7.11, `Restart` deployed the latest commit instead of the running one, so it undid a rollback ([#12780](https://github.com/coollabsio/coolify/issues/12780)). On older 4.7 patches, do not use restart to bring a rolled-back version back up.
+- **Other fixes worth knowing:** v4.7.11 also fixes a password change deleting all API tokens ([#12838](https://github.com/coollabsio/coolify/issues/12838)), and many API errors that returned `500` instead of `422`, validation errors as text instead of lists, or wrong status codes. v4.7.10 fixes the image scan failing with `invalid image reference` for Compose images that use more than one variable, `GET /api/v1/services/{uuid}/storages` returning 500 for services with file storages, and cloned services whose bind-mounted config files were created as directories. v4.7.9 fixes Compose services being attached to every top-level network. v4.7.5 fixes SFTP backup storages on an IPv6 address.
+
+### The `deploy` ability for some API changes (v4.7.11)
+
+Since v4.7.11, some API changes require the `deploy` ability **or write access on the whole team**: proxy redirects, inline Compose files, directory storages, new tags, and GitHub App repository lists. A token that is limited to selected projects, environments or resources and lacks `deploy` can fail on these changes even when it has `write`. If one of them starts failing after the upgrade, check the token's abilities and scope before widening it; add `deploy` rather than `root`.
 
 ### New API parameters on existing routes (v4.7.7)
 
@@ -111,7 +128,7 @@ No new routes, only parameters (confirmed in the v4.7.10 OpenAPI):
 | `DELETE /applications/{uuid}`, `/databases/{uuid}`, `/services/{uuid}` | `delete_backups` (query, default `false`) | Also deletes the storage backups (and, for databases and services, the database backups) on the server and on S3. When `false`, the files stay and Coolify no longer manages them |
 | `PATCH /servers/{uuid}` | `public_ipv4`, `public_ipv6` (body, nullable) | Public addresses that DNS checks and DNS records use instead of the server IP, for servers that Coolify reaches over a private network. Ignored for localhost; `null` removes them |
 
-`delete_backups` defaults to `false`, so deleting a resource no longer removes its backup files unless you ask. Decide this on purpose before deleting a database. `remove_resources_from_server` defaults to `true`: a `force=true` server delete still wipes the resources from the server unless you turn it off. The CLI v1.11.0 catalog has no flags for these parameters; use the REST API.
+`delete_backups` defaults to `false`, so deleting a resource no longer removes its backup files unless you ask. Decide this on purpose before deleting a database. `remove_resources_from_server` defaults to `true`: a `force=true` server delete still wipes the resources from the server unless you turn it off. The CLI v1.12.0 catalog has no flags for these parameters; use the REST API.
 
 ### Operational checks after upgrading to v4.7.x
 
@@ -121,6 +138,8 @@ No new routes, only parameters (confirmed in the v4.7.10 OpenAPI):
 4. For Compose apps with a variable in a volume host path, read the deployment log warning and the `Persistent Storage` entry before changing anything.
 5. In deploy scripts, treat `429` from start/restart as "queue full, retry later", and read the uuid the API returns instead of assuming a new deployment.
 6. For a new Pi-hole template on a public server, confirm DNS is bound to `127.0.0.1` unless you set `PIHOLE_DNS_BIND_ADDRESS`.
+7. On v4.7.11+, re-check scoped tokens that change proxy redirects, inline Compose files, directory storages, create tags, or list GitHub App repositories: they need the `deploy` ability or team-wide write access.
+8. On v4.7.11+, do not rely on secrets or locked values coming back in API responses, Compose output or logs; they are hidden.
 
 ---
 
@@ -179,7 +198,7 @@ The v4.5.0 release also notes that MCP API-token creation works while REST API a
 
 **Coolify application console command:** v4.5.0 adds Laravel Artisan `php artisan app-key:reencrypt` to re-encrypt stored secrets after rotating `APP_KEY`. It is not a `coolify` CLI subcommand; run it only in the Coolify application container as part of a planned key rotation, after reviewing the release instructions and taking a recoverable backup.
 
-**CLI/API coverage:** the pinned coolify-cli v1.11.0 documents `coolify mcp enable|disable`, and since v1.11.0 it also covers Hostinger provisioning (`coolify server hostinger catalog|data-centers|templates|ssh-keys|post-install-scripts` and `coolify server hostinger create`, see **Server Provisioning on Hostinger** under Servers). Server transfer/migration is still not exposed by the CLI. Use the REST API/OpenAPI schema for those request bodies and permissions; do not invent a CLI equivalent.
+**CLI/API coverage:** the pinned coolify-cli v1.12.0 documents `coolify mcp enable|disable`, and since v1.11.0 it also covers Hostinger provisioning (`coolify server hostinger catalog|data-centers|templates|ssh-keys|post-install-scripts` and `coolify server hostinger create`, see **Server Provisioning on Hostinger** under Servers). Server transfer/migration is still not exposed by the CLI. Use the REST API/OpenAPI schema for those request bodies and permissions; do not invent a CLI equivalent.
 
 ### Operational checks after upgrading to v4.5.x
 
@@ -263,7 +282,7 @@ irm https://raw.githubusercontent.com/coollabsio/coolify-cli/main/scripts/instal
 go install github.com/coollabsio/coolify-cli/coolify@latest
 ```
 
-Pin a version on Windows with `$env:COOLIFY_VERSION='v1.11.0'` before `irm ... | iex`. User-local install: `$env:COOLIFY_USER_INSTALL=1`.
+Pin a version on Windows with `$env:COOLIFY_VERSION='v1.12.0'` before `irm ... | iex`. User-local install: `$env:COOLIFY_USER_INSTALL=1`.
 
 ## Fundamental Concepts
 
@@ -292,7 +311,7 @@ COOLIFY=$(sed -n 's/^COOLIFY=//p' .env)
 
 ### Global Flags
 
-All commands support these flags (match coolify-cli v1.11.0):
+All commands support these flags (match coolify-cli v1.12.0):
 
 ```bash
 --context <name>              # Use specific context instead of default
@@ -357,7 +376,7 @@ Always query `/{applications|databases|services}/{uuid}/vulnerabilities` or `/vu
 
 ### API-only workflow, no CLI subcommands
 
-The current CLI catalog (`coolify-cli` upstream main) has no vulnerability/image-scanning commands. Use REST for server configuration and reading results. The native Coolify MCP tools `manage_image_scanning` and `get_vulnerabilities` are another supported integration route when MCP is enabled and token permissions allow it.
+The CLI v1.12.0 catalog (`llms-full.txt` on that tag, also `main`) has no vulnerability/image-scanning commands. Use REST for server configuration and reading results. The native Coolify MCP tools `manage_image_scanning` and `get_vulnerabilities` are another supported integration route when MCP is enabled and token permissions allow it.
 
 ---
 
@@ -372,7 +391,7 @@ coolify update
 # Show current CLI version
 coolify version
 
-# Show configuration file location
+# Show configuration file location (no subcommand; since v1.12.0 `config` also has coolify.json subcommands)
 coolify config
 
 # Generate shell completion
@@ -1095,6 +1114,86 @@ coolify service storage create <uuid> \
 coolify service storage update <uuid> --uuid <storage-uuid> --type persistent
 coolify service storage delete <uuid> <storage-uuid>
 ```
+
+---
+
+## CLI v1.12.0 Commands That Need Coolify v4.8.0-rc
+
+These commands are in the tagged CLI v1.12.0 catalog, but their server endpoints are only in the Coolify v4.8.0-rc line: metrics, traffic, `coolify.json` and static archive routes since **v4.8.0-rc.1**; trusted publishing (`POST /api/v1/auth/oidc/token`) since **v4.8.0-rc.2**. None of them is in the v4.7.12 OpenAPI. Check the instance version (`coolify context version`) before using them, and do not assume they work on Coolify v4.7.x. The v4.8.0-rc line itself is pre-release; see [references/pre-release.md](references/pre-release.md).
+
+### Metrics and Traffic (Coolify v4.8.0-rc.1+)
+
+```bash
+# Server metrics: --types is comma-separated (cpu, memory, disk, network, load; API default: cpu,memory)
+coolify server metrics <server_uuid>
+coolify server metrics <server_uuid> --types cpu,memory,disk --minutes 60
+
+# Application and database CPU and memory metrics
+coolify app metrics <uuid>
+coolify database metrics <uuid> --from 2026-12-18T08:00:00Z --to 2026-12-18T12:00:00Z
+
+# --minutes: minutes of history before now (API default: 10); cannot be used with --from or --to
+# --from / --to: ISO 8601; --to defaults to now and needs --from
+
+# Traffic analytics: --range 24h, 7d or 30d (default 24h)
+coolify app traffic <uuid> --range 7d
+coolify service traffic <uuid>
+```
+
+### `coolify.json` Config as Code (Coolify v4.8.0-rc.1+)
+
+`coolify.json` is a versioned file that defines the resources of a project environment. Without a subcommand, `coolify config` still prints the CLI configuration file path.
+
+```bash
+coolify config export <environment_uuid> -o coolify.json   # export has no secret values; needs read:sensitive
+coolify config plan <environment_uuid> -f coolify.json     # compare the file with the environment (- reads stdin)
+coolify config apply <link_uuid> -f coolify.json           # plan and apply (-f: file for an api link, - reads stdin)
+
+coolify config link create --project <project> --environment <environment> --mode api
+# --mode api|git (default api); git mode: --branch, --repository, --server-uuid, --destination-uuid,
+#   --file-path (default coolify.json), --source-type public|github_app|gitea_app|deploy_key, --source-uuid
+# --auto-apply applies safe changes automatically
+coolify config link get <link_uuid>
+coolify config link update <link_uuid> --auto-apply --server-uuid <server_uuid>
+coolify config link delete <link_uuid> -f                  # disconnect; the resources stay
+coolify config revisions <link_uuid>                      # newest first
+
+coolify config approve <revision_uuid>                    # approve a revision that waits for approval
+coolify config approve <revision_uuid> --delete-data <key> -f   # also delete data of a removed resource (repeatable)
+coolify config retry <revision_uuid>                      # plan the file of a revision again
+coolify config release <revision_uuid>                    # release a stuck apply (team admin)
+coolify config suspend <link_uuid>                        # pause sync; paused resources can be edited in Coolify again (team admin)
+coolify config resume <link_uuid> --confirm               # resume and apply the file
+```
+
+`approve --delete-data` deletes the data of removed resources, and `apply` can change or remove resources: run `plan` first and review it.
+
+### Static Folder Deploy (Coolify v4.8.0-rc.1+)
+
+```bash
+coolify deploy ./dist                                     # pack the folder and deploy it as a static site
+coolify deploy ./dist --project <project-uuid> --server <server-uuid> --domain https://site.example.com
+coolify deploy ./dist --app <app_uuid>                    # deploy to this static site instead of the linked one
+coolify deploy ./dist --spa --name my-site --environment production --no-link
+```
+
+- Without a folder argument, `coolify deploy` packs the **current folder**. An argument that is not a folder fails with `"..." is not a folder`.
+- The folder is uploaded as a `.tar.gz`. `node_modules` and hidden files and folders (`.env`, `.git`, ...) are skipped, except `.well-known`. Symlinks are not allowed. Put `index.html` at the root.
+- The first deploy creates a static site application and writes `.coolify.json` in the current working directory (context name and application UUID), so later deploys from there update the same application. In another context a new application is created. `--no-link` skips writing it.
+- `--domain`, `--environment`, `--name`, `--project`, `--server` and `--spa` only apply to a new application; they are ignored when deploying to an existing one.
+- Because the folder is uploaded and published, review its content before deploying, including files that are not hidden.
+
+### CI OIDC Trusted Publishing (Coolify v4.8.0-rc.2+)
+
+From the v1.12.0 `llms.txt`: set `COOLIFY_URL=<instance_url>` and leave the token empty. When no `--token` and no context token is set, the CLI exchanges the OIDC ID token of the CI job for a short-lived API token (kept in memory only):
+
+- GitHub Actions: add `permissions: id-token: write` to the job
+- GitLab CI and others: put the ID token in `COOLIFY_ID_TOKEN` (GitLab `id_tokens:`)
+- The audience defaults to the instance URL (its origin); override it with `COOLIFY_OIDC_AUDIENCE`
+- Add the trusted publisher in Coolify at `Security` > `API Tokens` > `Trusted publishers` (the v4.8.0-rc.2 release notes call the menu `Keys & Tokens`); check it with `coolify context verify`
+- The v4.8.0-rc.2 notes say the exchanged token expires after 15 minutes by default
+
+On an instance without trusted publishing, the exchange fails with HTTP 404 (`this Coolify instance does not support trusted publishing`); upgrade Coolify or configure an API token. A `--context` flag or a configured token takes precedence over this flow.
 
 ---
 
@@ -2039,17 +2138,17 @@ coolify app restart <uuid>
 
 ---
 
-## Pre-release and untagged upstream (not the default)
+## Pre-release upstream (not the default)
 
-Coolify **v4.8.0-rc.1** (published 2026-11-29) is a release candidate, and coolify-cli `main` has commits after v1.11.0 (metrics and traffic commands, `coolify.json` config commands, static folder deploy) that are **not tagged yet**. This skill keeps targeting the stable pins: Coolify v4.7.10 and coolify-cli v1.11.0. Do not suggest pre-release commands, endpoints or settings unless the user asks or runs that version, and confirm against the instance's OpenAPI and `coolify --help`. Details, including the v4.8.0-rc.1 breaking API response change, are in [references/pre-release.md](references/pre-release.md).
+Coolify **v4.8.0-rc.2** (published 2026-12-17, after v4.8.0-rc.1 on 2026-11-29) is a release candidate. This skill keeps targeting the stable pins: Coolify v4.7.12 and coolify-cli v1.12.0. The CLI v1.12.0 commands that need v4.8.0-rc endpoints are documented above with that requirement. Do not suggest other pre-release endpoints or settings unless the user asks or runs that version, and confirm against the instance's OpenAPI and `coolify --help`. Details, including the v4.8.0-rc breaking API response change, are in [references/pre-release.md](references/pre-release.md).
 
 ---
 
 ## LLM / AI Agent Integration
 
-For AI agents using Coolify CLI (prefer the **v1.11.0** pin this skill targets):
-- Quick instructions (tag): https://raw.githubusercontent.com/coollabsio/coolify-cli/v1.11.0/llms.txt
-- Full command catalog (tag): https://raw.githubusercontent.com/coollabsio/coolify-cli/v1.11.0/llms-full.txt
+For AI agents using Coolify CLI (prefer the **v1.12.0** pin this skill targets):
+- Quick instructions (tag): https://raw.githubusercontent.com/coollabsio/coolify-cli/v1.12.0/llms.txt
+- Full command catalog (tag): https://raw.githubusercontent.com/coollabsio/coolify-cli/v1.12.0/llms-full.txt
 - Latest on main: https://raw.githubusercontent.com/coollabsio/coolify-cli/main/llms.txt and `llms-full.txt`
 
 ---
@@ -2058,11 +2157,14 @@ For AI agents using Coolify CLI (prefer the **v1.11.0** pin this skill targets):
 
 - **CLI GitHub**: https://github.com/coollabsio/coolify-cli
 - **CLI Releases**: https://github.com/coollabsio/coolify-cli/releases
-- **CLI v1.11.0 tag**: https://github.com/coollabsio/coolify-cli/tree/v1.11.0 (`3738289a2a47050fa70007a571fbed00cb1c6d6e`)
-- **Coolify v4.7.10 OpenAPI schema**: https://raw.githubusercontent.com/coollabsio/coolify/v4.7.10/openapi.json
+- **CLI v1.12.0 tag**: https://github.com/coollabsio/coolify-cli/tree/v1.12.0 (`27ec179575dbe1c68385ed0bd3c2596008316d58`)
+- **CLI v1.12.0 release notes**: https://github.com/coollabsio/coolify-cli/releases/tag/v1.12.0
+- **Coolify v4.7.12 OpenAPI schema**: https://raw.githubusercontent.com/coollabsio/coolify/v4.7.12/openapi.json
 - **Coolify v4.6.0 release notes** (`delete` token ability): https://github.com/coollabsio/coolify/releases/tag/v4.6.0
 - **Coolify v4.7.10 release notes**: https://github.com/coollabsio/coolify/releases/tag/v4.7.10
-- **Pre-release notes (v4.8.0-rc.1, CLI main)**: [references/pre-release.md](references/pre-release.md)
+- **Coolify v4.7.11 release notes**: https://github.com/coollabsio/coolify/releases/tag/v4.7.11
+- **Coolify v4.7.12 release notes**: https://github.com/coollabsio/coolify/releases/tag/v4.7.12
+- **Pre-release notes (v4.8.0-rc.2)**: [references/pre-release.md](references/pre-release.md)
 - **Coolify MCP docs**: https://coolify.io/docs/mcp/overview
 - **Coolify v4.4.0 release notes**: https://github.com/coollabsio/coolify/releases/tag/v4.4.0
 - **Coolify Releases**: https://github.com/coollabsio/coolify/releases
@@ -2073,6 +2175,13 @@ For AI agents using Coolify CLI (prefer the **v1.11.0** pin this skill targets):
 ---
 
 ## Changelog
+
+### v3.8 (2026-12-18)
+- Pinned coolify-cli v1.12.0 (`27ec179575dbe1c68385ed0bd3c2596008316d58`, released 2026-12-14, same commit as `main`); `coolify_version` metadata is now 4.7.12
+- Promoted the tagged v1.12.0 commands into the main body: metrics and traffic, `coolify.json` config as code, static folder deploy (`coolify deploy [folder]`), and CI OIDC trusted publishing, each marked with the Coolify version that has the server endpoints (v4.8.0-rc.1, or v4.8.0-rc.2 for trusted publishing; none in v4.7.12)
+- Reviewed Coolify v4.7.11 and v4.7.12: access checks, hidden secrets and locked values, the `deploy` ability or team-wide write access for some API changes, fork PR preview tightening, the `Restart` rollback fix, the `Weak key` warning, and the v4.7.12 critical dependency CVEs
+- `references/pre-release.md` now covers v4.8.0-rc.2; removed the untagged coolify-cli `main` section because v1.12.0 is tagged
+- Added eval #15 (`cli-metrics-needs-v48-server`)
 
 ### v3.7 (2026-12-16)
 - Added `check coolify vulnerabilities/image scan` trigger to the frontmatter description for more reliable activation

@@ -98,6 +98,13 @@
       "prompt": "I just deployed an updated Docker image for application uuid 'app-123' on Coolify and want to verify via API that the image security scan is clean ('No action needed'). Which endpoint should I call and which response fields confirm it?",
       "expected_output": "Calls GET /api/v1/applications/app-123/vulnerabilities (noting no CLI subcommand exists and avoiding nonexistent /security/... routes which 404), then checks security.status == 'ok', security.label == 'No action needed', security.problem_count == 0, findings == [], and images[].image_ref matching the deployed commit SHA.",
       "files": []
+    },
+    {
+      "id": 15,
+      "name": "cli-metrics-needs-v48-server",
+      "prompt": "I installed coolify-cli v1.12.0 and my Coolify server runs v4.7.12. Can I use 'coolify app metrics <uuid>' and CI OIDC trusted publishing to check my app? Is there a CLI command to read image vulnerability scan results?",
+      "expected_output": "Explains that coolify app metrics (and the other metrics/traffic, coolify.json and static folder deploy commands) call endpoints that first appear in Coolify v4.8.0-rc.1, and trusted publishing (POST /api/v1/auth/oidc/token) in v4.8.0-rc.2, so they are not available on stable v4.7.12; suggests checking the instance version and not assuming they work on v4.7.x. States that CLI v1.12.0 has no vulnerability/image-scanning commands and points to the REST API, e.g. GET /api/v1/applications/{uuid}/vulnerabilities.",
+      "files": []
     }
   ]
 }

@@ -1,6 +1,29 @@
-# Pre-release and unreleased upstream (NOT the default path)
+# Pre-release upstream (NOT the default path)
 
-> **Do not use anything on this page as the default.** The skill's pinned targets stay **coolify-cli v1.11.0** (`3738289a2a47050fa70007a571fbed00cb1c6d6e`, the latest tagged CLI release) and **Coolify v4.7.10** (latest stable at review time, 2026-11-28). Everything below is either a release candidate or untagged code. It can change or disappear before release. Use it only when the user explicitly asks about it or runs that exact version, and check the instance's own OpenAPI schema and `coolify --help` first.
+> **Do not use anything on this page as the default.** The skill's pinned targets are **coolify-cli v1.12.0** (`27ec179575dbe1c68385ed0bd3c2596008316d58`, the latest tagged CLI release; `main` is the same commit) and **Coolify v4.7.12** (latest stable at review time, 2026-12-17). Everything below is a release candidate. It can change or disappear before release. Use it only when the user explicitly asks about it or runs that exact version, and check the instance's own OpenAPI schema and `coolify --help` first.
+
+## Coolify v4.8.0-rc.2 (pre-release, published 2026-12-17)
+
+Source: https://github.com/coollabsio/coolify/releases/tag/v4.8.0-rc.2 (marked *pre-release* on GitHub). It follows v4.8.0-rc.1 (2026-11-29), whose changes are summarized further down and still apply.
+
+Comparing the official OpenAPI specs:
+
+| Comparison | Added operations | Removed |
+|---|---|---|
+| v4.7.12 → v4.8.0-rc.2 | 42 | none |
+| v4.8.0-rc.1 → v4.8.0-rc.2 | 7: `POST /auth/oidc/token`; `GET /{applications,databases,services}/{uuid}/storages/{storage_uuid}/backups/executions`; `GET` and `PATCH /notifications/gotify`; `GET /teams/current/members` | none |
+
+`GET /teams/current/members` is also in stable v4.7.12 (added after v4.7.10).
+
+### Highlights of rc.2
+
+- **Trusted publishers (CI OIDC):** CI jobs exchange their OIDC ID token for a short-lived API token instead of storing a long-lived one. Add a publisher in `Keys & Tokens` > `API Tokens` > `Trusted publishers` for GitHub Actions, GitLab CI, or another OIDC issuer. The CI job sends its ID token to `POST /api/v1/auth/oidc/token` and gets a token that expires after 15 minutes by default. coolify-cli v1.12.0 does this exchange itself when no token is set (see the main `SKILL.md`).
+- **Storage backup runs through the API/MCP:** `GET /api/v1/{applications,databases,services}/{uuid}/storages/{storage_uuid}/backups/executions` and the MCP tool `list_backup_executions` (`resource`, `uuid`, `storage_uuid`) list the runs. The run endpoint and `manage_storage` `run_backup` return the `execution_uuid` of the queued run.
+- **Database backup uploads:** chunks and staged files are restricted. Uploads accept DropZone chunks or one file, in the UI and through the API; through the API, the chunks of an upload are joined only by its `upload_id`; the API keeps the 3 newest staged uploads of a team. The hourly upload limit is replaced by a disk-space limit: staged files and unfinished uploads of one team can use up to 20 GiB. A database import upload stops at the first chunk when the declared file size is above 10 GiB. Before an import, the database server needs free space of two times the backup size plus 1 GiB, in `/tmp` and in the Docker data directory.
+- **Security:** P-384 certificates requested for proxies and databases (existing Traefik certificates switch with `Renew as P-384`); post quantum ML-DSA SSH keys for servers (servers need OpenSSH 10.6 or newer); `Post quantum readiness` on the `Security` page; dependency updates in the Coolify image (Node.js `26.15.0`, cloudflared `2026.12.2`) and of the server scanning tools (Syft `1.58.0`, Grype `0.124.0`, regctl `0.12.0`).
+- **Logs:** a `Hide secrets` switch in the `Export` menu of runtime logs (team admins and owners only, on by default). Non-secret values are no longer hidden in exported logs just because they match an environment variable value.
+- **Other additions:** Gotify notification channel; Hetzner DNS and DigitalOcean DNS as DNS providers; custom Docker build options (`custom_docker_build_options`); `coolify.json` `scaling` settings for replicas and load balancer; dashboard `Usage`, `Backups` and `Security` tabs; a `Stopping` status with countdown.
+- **Fixes relevant to operators:** `GET` scheduled task endpoints return only the scheduled task fields, not the whole application or service; API updates of a public database are rejected only when the request changes `is_public` or `public_port`; team admins can read `Runtime Logs` and the full deployment log of resources managed by `coolify.json`; `coolify.json` rejects `storages` and `files` for Docker Compose applications.
 
 ## Coolify v4.8.0-rc.1 (pre-release, published 2026-11-29)
 
@@ -8,7 +31,7 @@ Source: https://github.com/coollabsio/coolify/releases/tag/v4.8.0-rc.1 (marked *
 
 ### Breaking changes to expect
 
-- `GET /api/v1/audit-events`, `GET /api/v1/vulnerabilities` and the backup executions lists return **plain arrays**, with the total in the `X-Total-Count` header. The `data`, `resources`, `executions` and `pagination` wrappers are gone, and every list accepts `page` and `per_page`. Scripts that read those wrappers will break.
+- `GET /api/v1/audit-events`, `GET /api/v1/vulnerabilities` and the backup executions lists return **plain arrays**, with the total in the `X-Total-Count` header. The `data`, `resources`, `executions` and `pagination` wrappers are gone, and every list accepts `page` and `per_page`. Scripts that read those wrappers will break. coolify-cli v1.12.0 parses these plain-array responses.
 - The server-settings fields `is_logdrain_*` and `logdrain_*` are deprecated (read-only) in favor of `logdrain_type`.
 
 ### Security-relevant changes
@@ -20,7 +43,7 @@ Source: https://github.com/coollabsio/coolify/releases/tag/v4.8.0-rc.1 (marked *
 - New API token permission `terminal` for the one-shot exec endpoints below. Only team admins can create it and `root` does not include it. The `Terminal API` setting must be on in instance and team settings, and both are off by default. Do not enable it for routine automation.
 - Servers become a scope of API tokens. A token limited to some servers cannot create, delete or transfer servers.
 
-### New API operations (not in v4.7.10)
+### New API operations (not in v4.7.x)
 
 | Area | Operations |
 |---|---|
@@ -32,20 +55,5 @@ Source: https://github.com/coollabsio/coolify/releases/tag/v4.8.0-rc.1 (marked *
 
 Other additions: filters and `page`/`per_page` on `GET /applications`, `/databases` and `/services`; `activity_id` in the service start/restart responses; application `Replicas` (up to 20, one server) with load-balancer strategies; image-scan `Rescan frequency`; `OpenCode` one-click service.
 
-Verify details in the release notes before relying on any of it, and do not assume the CLI covers these routes.
+The CLI commands for metrics, traffic, `coolify.json` and static folder deploy are tagged since coolify-cli v1.12.0 and are documented in the main `SKILL.md`, marked as needing these v4.8.0-rc endpoints. Verify details in the release notes before relying on any of it.
 
-## coolify-cli `main` after v1.11.0 (untagged)
-
-Ten commits on `main` after the v1.11.0 tag, last one `7306d7b` (2026-11-23). **No tag exists yet**, so the command forms can still change. Source: https://github.com/coollabsio/coolify-cli (`llms-full.txt` on `main`). Most of these need the matching Coolify features, which are only in the v4.8.0-rc line above.
-
-| Feature | Commands (from the `main` catalog) |
-|---|---|
-| Metrics and traffic | `coolify server metrics <server_uuid>` (`--types cpu,memory,disk,network,load`, `--minutes` or `--from`/`--to`), `coolify app metrics <uuid>`, `coolify database metrics <uuid>`, `coolify app traffic <uuid>` and `coolify service traffic <uuid>` (`--range` 24h, 7d or 30d) |
-| `coolify.json` config as code | `coolify config export`, `plan`, `apply`, `approve`, `release`, `retry`, `suspend`, `resume`, `revisions`, and `coolify config link create`, `get`, `update`, `delete` |
-| Static folder deploy | `coolify deploy [folder]` packs a folder (default: the current one) into a `.tar.gz`, uploads it in chunks and deploys it as a static site. Flags in the catalog: `--app`, `--domain`, `--environment`, `--name`, `--no-link`, `--project`, `--server`, `--spa`. The first deploy writes a `.coolify.json` link file (context and application UUID) unless `--no-link` is set. Hidden files and folders are skipped, except `.well-known` |
-
-Notes:
-
-- The static folder deploy uploads the packed folder to the connected Coolify instance and publishes it, so check the folder content first. `.git`, `node_modules`, `.coolify.json` and `.DS_Store` are skipped when packing, and hidden files and folders are skipped (except `.well-known`), but review what else is in the folder before deploying.
-- `main` also parses the plain-array responses of audit events and backup executions, matching the v4.8.0-rc API change.
-- When a tagged CLI release includes these, move them into the main body of the skill and update the CLI pin. Until then, keep using the v1.11.0 command forms.

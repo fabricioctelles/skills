@@ -157,6 +157,11 @@ Operador mestre do Coolify — plataforma self-hosted open-source de deployment 
 - **Infraestrutura**: destinations, cloud tokens (Hetzner/DO/Vultr/Hostinger), private keys, tags, logins em Docker registries, server roles
 - **Restore e governança**: import de database (arquivo, upload, S3, caminho no servidor), audit log do time, secret managers Doppler/Infisical/Vault
 
+**Novidades na v3.8 (18 Dez 2026):**
+- Pin no coolify-cli v1.12.0 e revisão do Coolify até a v4.7.12
+- Documentados os comandos da tag v1.12.0 do CLI (metrics/traffic, config as code com `coolify.json`, deploy de pasta estática, trusted publishing via OIDC no CI), marcados como dependentes de endpoints do Coolify v4.8.0-rc (não existem na v4.7.12)
+- Adicionadas notas de segurança da v4.7.11 (checagens de acesso, secrets e valores locked escondidos, ability `deploy` em algumas mudanças de API, correção do `Restart` que desfazia rollback) e as CVEs críticas de dependências da v4.7.12; `references/pre-release.md` agora cobre o Coolify v4.8.0-rc.2
+
 **Novidades na v3.6 (8 Dez 2026):**
 - Revisadas as releases do Coolify v4.6.0 e v4.7.4–v4.7.10 (pin do CLI mantido: coolify-cli v1.11.0, ainda a última tag)
 - Documentado que todo delete via API/MCP exige a ability `delete` (ou `root`) no token desde a v4.6.0; só `write` não basta
@@ -755,8 +760,8 @@ skills/
 │   └── references/  # referência da API, guia de troubleshooting
 ├── coolify-operator/
 │   ├── SKILL.md
-│   ├── references/  # notas de pré-release (Coolify v4.8 RC, CLI main)
-│   └── evals/    # 13 cenários de teste
+│   ├── references/  # notas de pré-release (Coolify v4.8 RC)
+│   └── evals/    # 15 cenários de teste
 ├── astro-sites-manager/
 │   ├── SKILL.md
 │   └── references/  # migração Astro v7, roteamento, alvos de deploy
