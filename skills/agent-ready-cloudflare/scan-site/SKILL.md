@@ -77,7 +77,7 @@ Search for Agents) are not listed. Use the JSON format for their results.
 | 4 | Agent-Integrated | Level 3 + 1 of 4: MCP Server Card, A2A Agent Card, agent skills, API catalog |
 | 5 | Agent-Native | Level 4 + 2 of 3: Web Bot Auth, all integrations, auth metadata (OAuth or Auth.md) |
 
-Personal Agent Protocol (Poppy) draft discovery is included in all/API scans as
+Personal Agent Protocol (Poppy) discovery, for version 1.0 and draft 0.1, is included in all/API scans as
 `personalAgentProtocol`. It validates public metadata and issuer binding, and is
 informational: it does not affect readiness levels or percentage scores.
 

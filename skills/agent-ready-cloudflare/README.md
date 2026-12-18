@@ -98,7 +98,7 @@ Call the `scan_site` tool with `{"url": "https://example.com"}`.
 | 16 | **Agent Skills Index** | `/.well-known/agent-skills/index.json` with skills array (v0.2.0) |
 | 17 | **WebMCP** | Page registers tools via `document.modelContext.registerTool()` (legacy `navigator.modelContext` also detected) or declares them with `<form toolname tooldescription>` |
 | 18 | **ARD** | `/.well-known/ai-catalog.json` with `specVersion`, `host`, and non-empty `entries` |
-| 19 | **Personal Agent Protocol (Poppy)** | `/.well-known/poppy.json` (draft 0.1) with valid organization/domain; matching OAuth issuer + `poppy_domains` when auth is declared *(informational)* |
+| 19 | **Personal Agent Protocol (Poppy)** | `/.well-known/poppy.json` version 1.0 (draft 0.1 still accepted) with valid organization/domain; when the domain's protected resource metadata names an OAuth issuer, its RFC 8414 metadata lists the domain in `protected_resources` *(informational)* |
 
 ### Commerce *(optional — scored only for e-commerce sites)*
 

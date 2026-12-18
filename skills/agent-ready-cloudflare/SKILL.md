@@ -11,8 +11,8 @@ description: >
   "x402", "UCP", "ACP", or wants to make a website discoverable and usable by AI agents.
 metadata:
   author: Cloudflare / isitagentready.com
-  version: "3.4"
-  date: 2026-12-07
+  version: "3.5"
+  date: 2026-12-18
   source: https://isitagentready.com
   category: product-verification
 ---
@@ -164,7 +164,7 @@ write it to the requested path.
 | Agent Skills Index | `agentSkills` | `/.well-known/agent-skills/index.json` with valid `skills` array (legacy `/.well-known/skills/` also accepted) |
 | WebMCP | `webMcp` | Page registers tools via `document.modelContext.registerTool()` (legacy `navigator.modelContext` also detected) or declares them with `<form toolname tooldescription>` |
 | ARD | `ard` | `/.well-known/ai-catalog.json` with `specVersion`, `host`, and non-empty `entries` |
-| Personal Agent Protocol (Poppy) | `personalAgentProtocol` | `/.well-known/poppy.json` (draft 0.1) with valid `organization`/`domain` and interfaces; when auth is declared, a matching OAuth issuer whose metadata lists the domain in `poppy_domains` (informational — does not affect level or score) |
+| Personal Agent Protocol (Poppy) | `personalAgentProtocol` | `/.well-known/poppy.json` version 1.0 (draft 0.1 still accepted) with valid `organization`/`domain` and interfaces; when the domain's protected resource metadata names an OAuth issuer, its RFC 8414 metadata lists the domain in `protected_resources` (informational — does not affect level or score) |
 
 ### Commerce — Optional (5 checks, scored only if e-commerce signals detected)
 | Check | API Key | Pass criteria |
@@ -673,11 +673,11 @@ Goal: Publish Personal Agent Protocol (Poppy) discovery at /.well-known/poppy.js
 
 Issue: {issue}
 
-Fix: Publish the manifest and any required RFC 8414 metadata. Website-only declarations can use web: {} without auth. When agent protocols, APIs, or a browser session endpoint are declared, set auth.issuer and publish issuer metadata with a matching issuer, poppy_domains containing organization.domain, and HTTPS token_endpoint and revocation_endpoint. Informational: does not affect level or score.
+Fix: Publish the manifest and, to offer sign-in, protected resource and RFC 8414 metadata. Website-only declarations can use web: {} and return 404 for /.well-known/oauth-protected-resource. Informational: does not affect level or score.
 
 Skill: https://isitagentready.com/.well-known/agent-skills/personal-agent-protocol/SKILL.md
 
-Docs: https://personalagentprotocol.org/docs/spec#3-discovery
+Docs: https://personalagentprotocol.org/docs/1.0/spec#discovery
 ```
 
 Sub-skill: [personal-agent-protocol/SKILL.md](personal-agent-protocol/SKILL.md)

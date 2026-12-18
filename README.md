@@ -230,6 +230,9 @@ Audits any website for AI agent readiness using the Cloudflare [isitagentready.c
 
 **When to use:** scan a site for agent readiness, check agent-ready score, fix failing checks, implement MCP Server Card, add Content Signals, publish Agent Skills index, set up Markdown for Agents, add Search for Agents at `/.well-known/search`, batch scan multiple domains, improve AI agent discoverability.
 
+**New in v3.5 (Dec 18, 2026):**
+- Personal Agent Protocol (Poppy) check synced with protocol 1.0 (draft 0.1 is still accepted): issuer binding now uses `protected_resources` instead of `poppy_domains`, and without sign-in `/.well-known/oauth-protected-resource` must return 404
+
 **New in v3.4 (Dec 7, 2026):**
 - Added the Search for Agents check (`searchForAgents`): `GET /.well-known/search?q=` returns Markdown results
 - Official scanner now lists 24 checks; this skill tracks 26 implementation sub-skills

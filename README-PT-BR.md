@@ -227,6 +227,9 @@ Audita qualquer website para prontidão de agentes de IA usando o scanner [isita
 
 **Quando usar:** escanear site para prontidão de agentes, verificar score agent-ready, corrigir checks que falham, implementar MCP Server Card, adicionar Content Signals, publicar Agent Skills index, configurar Markdown for Agents, adicionar Search for Agents em `/.well-known/search`, escanear múltiplos domínios em batch, melhorar descoberta por agentes de IA.
 
+**Novidades na v3.5 (18 Dez 2026):**
+- Check Personal Agent Protocol (Poppy) sincronizado com o protocolo 1.0 (o draft 0.1 continua aceito): o vínculo do issuer agora usa `protected_resources` em vez de `poppy_domains`, e sem sign-in `/.well-known/oauth-protected-resource` deve devolver 404
+
 **Novidades na v3.4 (7 Dez 2026):**
 - Adicionado o check Search for Agents (`searchForAgents`): `GET /.well-known/search?q=` devolve resultados em Markdown
 - O scanner oficial agora lista 24 checks; esta skill acompanha 26 sub-skills de implementação
