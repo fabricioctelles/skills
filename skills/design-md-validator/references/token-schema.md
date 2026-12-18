@@ -3,13 +3,13 @@
 A DESIGN.md file carries machine-readable design tokens in YAML. These are
 the normative values that agents use to generate code.
 
-Spec reference: `google-labs-code/design.md` main at commit
+Spec reference: `google-labs-code/design.md` at commit
 [`db977b3`](https://github.com/google-labs-code/design.md/commit/db977b3c1d1f309269f43d5d17ae828d54bd6ae3)
-(#179, 2026-11-17). Published CLI: npm `@google/design.md` 0.4.0 (npm
-`latest` as of 2026-11-25), which already lints hybrid files (#178, spec
-`6e5da53`). Items marked "spec main" below are **not yet in npm 0.4.0**; the
-git release 0.4.1 (2026-11-06, no tag, not on npm) adds only the DTCG fix and
-zod v4.
+(#179, 2026-11-17); the spec text is unchanged at `326ec86` (tag `0.5.0`,
+2026-12-09, current main). Published CLI: npm `@google/design.md` 0.5.0 (npm
+`latest`, published 2026-12-10), which implements spec `db977b3`, including
+hybrid files (#178, spec `6e5da53`). Notes marked "0.4.0" below describe the
+previous npm release, for users pinned to it.
 
 ## Where Tokens Live
 
@@ -41,14 +41,14 @@ rounded:
   <scale-level>: <Dimension>
 spacing:
   <scale-level>: <Dimension | number>
-motion:                    # spec main (#182), not yet in npm 0.4.0
+motion:                    # spec #182, supported since npm 0.5.0
   <token-name>: <Motion>
 components:
   <component-name>:
     <token-name>: <string | token reference>
 ```
 
-Spec main (#179) also lets `colors`, `typography`, `rounded` and `spacing`
+Spec #179 also lets `colors`, `typography`, `rounded` and `spacing`
 hold optional nested group sub-maps (see Grouped Tokens).
 
 ## Token Types
@@ -58,9 +58,9 @@ hold optional nested group sub-maps (see Grouped Tokens).
 | Color | Any CSS color (hex, `rgb()`, `oklch()`, named) | `"#1A1C1E"`, `"oklch(62% 0.18 250)"` |
 | Dimension | number + unit (`px`, `em`, `rem`) | `48px`, `-0.02em` |
 | Token Reference | `{path.to.token}` | `{colors.primary}` |
-| Duration | number + `ms` (spec main) | `100ms`, `250ms` |
+| Duration | number + `ms` | `100ms`, `250ms` |
 | Typography | object with font properties | See below |
-| Motion | object with `duration`, `delay`, `timingFunction` (spec main) | See Motion |
+| Motion | object with `duration`, `delay`, `timingFunction` | See Motion |
 
 ## Typography Object
 
@@ -90,8 +90,9 @@ Required fields per entry: `fontFamily`, `fontSize`.
 Optional fields: `fontWeight`, `lineHeight`, `letterSpacing`, `fontFeature`, `fontVariation`.
 
 The DTCG export always emits `lineHeight` and `letterSpacing` (default
-`0px`), since the DTCG typography type requires them — git release 0.4.1,
-not on npm (0.4.0 drops unquoted numeric `lineHeight`).
+`0px`), since the DTCG typography type requires them — since npm 0.5.0
+(0.4.0 drops unquoted numeric `lineHeight`). Since 0.5.0 (#191), DTCG also
+emits `alpha` for translucent colors and keeps `hex` to 6 digits.
 
 ## Colors
 
@@ -125,7 +126,7 @@ spacing:
   lg: 32px
 ```
 
-## Motion (spec main, not yet in npm 0.4.0)
+## Motion (supported since npm 0.5.0)
 
 Spec `a2e3304` (#182). Purpose-named tokens rather than raw speed labels;
 recommended names: `state-change`, `surface-enter`, `surface-exit`. Unknown
@@ -152,12 +153,13 @@ motion:
 The matching prose section is `## Motion & Micro-interaction` (also
 "Motion & Micro-interactions", "Motion"): what moves, duration rhythm,
 easing intent (entering decelerates, leaving accelerates), and restraint
-(honor `prefers-reduced-motion`; prefer `transform` and `opacity`). On
-npm 0.4.0 a `motion:` key raises `token-like-ignored` and is not exported.
-Spec main exports it to `json-tailwind` as `transitionDuration`,
-`transitionDelay` and `transitionTimingFunction`.
+(honor `prefers-reduced-motion`; prefer `transform` and `opacity`).
+npm 0.5.0 exports it to `json-tailwind` as `transitionDuration`,
+`transitionDelay` and `transitionTimingFunction` (not to the other export
+formats). On npm 0.4.0 a `motion:` key raises `token-like-ignored` and is
+not exported.
 
-## Voice & Content Strategy (spec main, not yet in npm 0.4.0)
+## Voice & Content Strategy (recognized since npm 0.5.0)
 
 Spec `679d301` (#183). A prose-only section — no tokens. It covers tone of
 voice, capitalization, terminology, button and action labels, empty /
@@ -216,10 +218,10 @@ dotted path to the leaf token: `{colors.brand.primary}`.
 
 ## Grouped Tokens
 
-Spec `db977b3` (#179) documents groups for all four categories. npm 0.4.0
-already handles `colors`, `rounded` and `spacing`; **typography groups,
-`primary` found inside a group, and the collision check are spec main, not
-yet in npm 0.4.0**.
+Spec `db977b3` (#179) documents groups for all four categories, and npm
+0.5.0 handles all of them. npm 0.4.0 handles `colors`, `rounded` and
+`spacing`, and reports flat/grouped collisions in `colors`; **typography
+groups and `primary` found inside a group need 0.5.0**.
 
 ```yaml
 colors:
@@ -253,7 +255,7 @@ typography:
 - A flat key and a nested key that flatten to the same CSS variable name
   (`colors.primary-light` and `colors.primary.light`) is an error.
 
-## External References (spec main, not yet in npm 0.4.0)
+## External References (checked since npm 0.5.0)
 
 Spec `9ac6eb9` (#180). In prose, `` `@components/button.html#button-primary` ``
 (inline code span, `/` path, file extension, optional `#fragment`) points to
