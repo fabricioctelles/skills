@@ -11,6 +11,16 @@
 ![TypeSafe Jev](https://img.shields.io/badge/TypeSafe%20Jev-10B981?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xMiAyTDIgN2wzIDEuNVYxN2w3IDQgNy00VjguNUwyMiA3bC0xMC01em0wIDIuMThMOSA2LjVsMyAxLjUgMy0xLjUtMy0yLjMyek01IDE2di01LjVsNiAzdjUuNWwtNi0zem04IDMuMXYtNS41bDYtM3Y1LjVsLTYgM3oiLz48L3N2Zz4=&logoColor=white)
 ![LGPD](https://img.shields.io/badge/LGPD%20%2F%20Privacy-059669?logo=shieldsdotio&logoColor=white)
 ![Security](https://img.shields.io/badge/Security-DC2626?logo=owasp&logoColor=white)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-open%20format-111827)](https://agentskills.io)
+![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?logo=claude&logoColor=white)
+![Cursor](https://img.shields.io/badge/Cursor-000000?logo=cursor&logoColor=white)
+![Kiro](https://img.shields.io/badge/Kiro-7C3AED)
+![OpenCode](https://img.shields.io/badge/OpenCode-211E1E?logo=opencode&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-000000?logo=modelcontextprotocol&logoColor=white)
+![Figma](https://img.shields.io/badge/Figma-F24E1E?logo=figma&logoColor=white)
+![WCAG](https://img.shields.io/badge/WCAG-005A9C)
+![FinOps](https://img.shields.io/badge/FinOps-0F766E)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?logo=apache&logoColor=white)](LICENSE)
 
 # 🧠 Skills para Agentes de IA — Coleção Open Source para Claude Code, Cursor, Kiro e OpenCode
 
