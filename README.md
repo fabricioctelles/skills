@@ -1,6 +1,6 @@
 🇧🇷 [Versao em Portugues do Brasil](README-PT-BR.md)
 
-[![skills.sh](https://skills.sh/b/fabricioctelles/skills)](https://skills.sh/fabricioctelles/skills)
+[![skills.sh](https://www.skills.sh/b/fabricioctelles/skills)](https://www.skills.sh/fabricioctelles/skills)
 [![agentskill.sh](https://img.shields.io/badge/agentskill.sh-%40fabricioctelles-7C3AED)](https://agentskill.sh/@fabricioctelles)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflare&logoColor=white)
 ![Astro](https://img.shields.io/badge/Astro-BC52EE?logo=astro&logoColor=white)
